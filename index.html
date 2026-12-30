@@ -210,6 +210,17 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
   font-size:64px;letter-spacing:.35em;color:#f4d38c;
   text-shadow:0 4px 0 #4c140c,0 0 24px #b8321c88;margin:10px 0 14px;
 }
+#kcOverlay{
+  position:fixed;inset:0;z-index:15;
+  background:rgba(4,8,12,0.84);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+}
+#kcCanvas{
+  border:2px solid #5ea8c8;border-radius:10px;
+  box-shadow:0 0 40px rgba(40,180,230,0.35),0 14px 50px #000;
+  max-width:96vw;max-height:92vh;
+}
 [hidden]{display:none!important}
 
 </style>
@@ -264,6 +275,7 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
 
 <div id="btns">
   <button id="bCrouch">屈む</button>
+  <button id="bAsh">灰風</button>
   <button id="bCock">ｺｯｸ</button>
   <button id="bHeal">救急</button>
   <button id="bAct">調べる</button>
@@ -275,6 +287,7 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
 
 <div id="toast"></div>
 <div id="tactical" hidden></div>
+<div id="kcOverlay" hidden><canvas id="kcCanvas"></canvas></div>
 <div id="panel" hidden><div id="pbox"></div></div>
 <div id="ending" hidden><div id="endBox"></div></div>
 
@@ -283,8 +296,8 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
     <div class="kicker">EAST AFRICA EXPEDITION — 1952</div>
     <h1>インムライオン調査隊</h1>
     <p class="subtitle">〜 百獣を超えた謎の生命体 〜</p>
-    <p>1952年、英領東アフリカ。前哨基地「ムワンザ」でプロハンターと現地人スタッフを雇い、起伏に富んだサバンナへ踏み込め。</p>
-    <p class="mut">王立博物学協会へ生態調査データを売って奥地を解放するか、闇マーケットで象牙や毛皮を捌いて重火器と装甲車を揃えるか。風を読み、息を止め、急所を撃ち抜け。そして「禁断の谷」に潜む幻獣の正体を暴け。</p>
+    <p>1952年、英領東アフリカ。前哨基地「ムワンザ」でプロハンターと現地人スタッフを雇い、起伏に富んだ広大なサバンナへ踏み込め。</p>
+    <p class="mut">風と匂い・音を読み、丘と草むらを使って有利な位置から獲物を仕留めよ。風弾道・骨と臓器の貫通破壊・X線キルカムを搭載。王立博物学協会の調査か闇マーケットかを選び、「禁断の谷」の幻獣に挑め。</p>
     <div class="row titleRow">
       <label class="lbl">隊長名：<input id="nm" maxlength="10" value="ハリスン" aria-label="隊長名"></label>
       <button id="reroll">変更</button>
@@ -295,7 +308,7 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
       <button id="cont" hidden>つづきから再開</button>
       <button id="titleTips">サファリ手引き</button>
     </div>
-    <p class="mut keys">操作：WASD移動 / マウス照準＆左クリック射撃 / <b>P</b> 主観視点(FPS)切替 / <b>F</b>(FPS右クリック) サイト構え / <b>Space</b> 息止め / <b>Ctrl</b> しゃがみ / <b>C</b> ボルト操作 / <b>B</b> 単発・二連切替 / <b>R</b> 装填 / <b>Shift</b> 回避 / <b>E</b> 調べる・解体・乗降 / <b>O</b> 戦術指示 / <b>1-4</b> 武器切替</p>
+    <p class="mut keys">操作：WASD移動 / 左クリック射撃 / <b>P</b> 主観視点(FPS) / <b>F</b>(右クリック) サイト構え / <b>Space</b> 息止め / <b>Ctrl</b> しゃがみ / <b>Y</b> 灰で風向確認 / <b>C</b> ボルト操作 / <b>B</b> 二連切替 / <b>R</b> 装填 / <b>Shift</b> 回避 / <b>E</b> 調べる・解体・乗降 / <b>O</b> 戦術指示 / <b>1-4</b> 武器切替</p>
   </div>
 </div>
 
@@ -344,57 +357,57 @@ const WEAPONS = {
   lee: {
     id: 'lee', n: 'リー・エンフィールド No.4', cal: '.303 British',
     type: 'bolt', mag: 10, dmg: 38, pen: 1.0, stop: 0.45,
-    spd: 420, range: 320, spread: 0.018, adsSpread: 0.004,
-    rate: 0.28, cockT: 0.46, rel: 2.3, pel: 1, recoil: 0.9, zoom: 1.65,
-    price: 0, ammoCost: 14, ammoPack: 20, noise: 210,
+    spd: 1280, range: 740, zeroDist: 220, windDrag: 0.52, spread: 0.016, adsSpread: 0.0032,
+    rate: 0.28, cockT: 0.46, rel: 2.3, pel: 1, recoil: 0.9, zoom: 1.75,
+    price: 0, ammoCost: 14, ammoPack: 20, noise: 500,
     desc: '英連邦の定番ボルトアクション。10発装填で扱いやすく、中小型獣の狩猟に最適。'
   },
   mauser: {
     id: 'mauser', n: 'モーゼル M98 (.30-06)', cal: '.30-06',
     type: 'bolt', mag: 5, dmg: 56, pen: 1.35, stop: 0.65,
-    spd: 490, range: 390, spread: 0.012, adsSpread: 0.0022,
-    rate: 0.30, cockT: 0.52, rel: 2.1, pel: 1, recoil: 1.15, zoom: 2.4, scope: true,
-    price: 180, ammoCost: 22, ammoPack: 15, noise: 235,
-    desc: '光学照準スコープ搭載の高精度ライフル。遠距離から急所（心臓・頭部）を狙撃可能。'
+    spd: 1480, range: 920, zeroDist: 280, windDrag: 0.38, spread: 0.011, adsSpread: 0.0018,
+    rate: 0.30, cockT: 0.52, rel: 2.1, pel: 1, recoil: 1.15, zoom: 2.6, scope: true,
+    price: 180, ammoCost: 22, ammoPack: 15, noise: 560,
+    desc: '光学照準スコープ搭載の高精度ライフル。遠距離から風を読み急所（心臓・脳）を狙撃可能。'
   },
   hh375: {
     id: 'hh375', n: 'ホランド＆ホランド .375 H&H', cal: '.375 H&H Mag',
     type: 'bolt', mag: 4, dmg: 82, pen: 1.85, stop: 1.05,
-    spd: 470, range: 360, spread: 0.015, adsSpread: 0.003,
-    rate: 0.34, cockT: 0.58, rel: 2.3, pel: 1, recoil: 1.45, zoom: 1.9,
-    price: 360, ammoCost: 34, ammoPack: 12, noise: 265,
-    desc: '1950年代アフリカの万能マグナム。高い貫通力でスイギュウやライオンを確実に仕留める。'
+    spd: 1380, range: 820, zeroDist: 250, windDrag: 0.34, spread: 0.014, adsSpread: 0.0025,
+    rate: 0.34, cockT: 0.58, rel: 2.3, pel: 1, recoil: 1.45, zoom: 2.0,
+    price: 360, ammoCost: 34, ammoPack: 12, noise: 640,
+    desc: '1950年代アフリカの万能マグナム。高い貫通力でスイギュウやライオンの骨・臓器を貫く。'
   },
   rigby416: {
     id: 'rigby416', n: 'リグビー .416 ビッグゲーム', cal: '.416 Rigby',
     type: 'bolt', mag: 4, dmg: 126, pen: 2.4, stop: 1.55,
-    spd: 455, range: 340, spread: 0.018, adsSpread: 0.0038,
-    rate: 0.38, cockT: 0.66, rel: 2.6, pel: 1, recoil: 1.9, zoom: 1.75, heavy: true,
-    price: 680, ammoCost: 52, ammoPack: 10, noise: 300,
-    desc: '象撃ち用の重口径ボルトアクション。ゾウやサイの厚い頭骨をも貫く単発威力と怯み値。'
+    spd: 1320, range: 780, zeroDist: 230, windDrag: 0.28, spread: 0.016, adsSpread: 0.0032,
+    rate: 0.38, cockT: 0.66, rel: 2.6, pel: 1, recoil: 1.9, zoom: 1.85, heavy: true,
+    price: 680, ammoCost: 52, ammoPack: 10, noise: 720,
+    desc: '象撃ち用の重口径ボルトアクション。ゾウやサイの厚い頭骨をも砕く貫通力と怯み値。'
   },
   db12: {
     id: 'db12', n: '12番水平二連ショットガン', cal: '12G Buck',
     type: 'double', mag: 2, dmg: 19, pen: 0.65, stop: 0.95,
-    spd: 300, range: 145, spread: 0.19, adsSpread: 0.13,
+    spd: 880, range: 280, zeroDist: 90, windDrag: 0.85, spread: 0.16, adsSpread: 0.11,
     rate: 0.20, cockT: 0, rel: 1.85, pel: 6, recoil: 1.35, zoom: 1.25,
-    price: 150, ammoCost: 18, ammoPack: 16, noise: 230,
+    price: 150, ammoCost: 18, ammoPack: 16, noise: 540,
     desc: '広範囲6散弾。草むらから飛び出すヒョウやハイエナ迎撃に強い。Bキーで二連同時発射切替。'
   },
   coach12: {
     id: 'coach12', n: '12番ヘビー・コーチガン', cal: '12G Heavy',
     type: 'double', mag: 2, dmg: 26, pen: 0.85, stop: 1.45,
-    spd: 285, range: 125, spread: 0.22, adsSpread: 0.15,
+    spd: 820, range: 240, zeroDist: 80, windDrag: 0.90, spread: 0.19, adsSpread: 0.13,
     rate: 0.18, cockT: 0, rel: 1.65, pel: 6, recoil: 1.75, zoom: 1.2,
-    price: 340, ammoCost: 26, ammoPack: 14, noise: 255,
+    price: 340, ammoCost: 26, ammoPack: 14, noise: 600,
     desc: '短銃身・高威力散弾。二連同時発射で至近距離の突進を弾き返す護身・近接制圧の切り札。'
   },
   nitro470: {
     id: 'nitro470', n: '.470 ニトロエクスプレス二連銃', cal: '.470 Nitro',
     type: 'double', mag: 2, dmg: 165, pen: 2.9, stop: 2.35,
-    spd: 460, range: 270, spread: 0.022, adsSpread: 0.005,
-    rate: 0.22, cockT: 0, rel: 2.2, pel: 1, recoil: 2.35, zoom: 1.5, heavy: true,
-    price: 1250, ammoCost: 85, ammoPack: 8, noise: 340,
+    spd: 1260, range: 620, zeroDist: 180, windDrag: 0.26, spread: 0.020, adsSpread: 0.0045,
+    rate: 0.22, cockT: 0, rel: 2.2, pel: 1, recoil: 2.35, zoom: 1.55, heavy: true,
+    price: 1250, ammoCost: 85, ammoPack: 8, noise: 800,
     desc: 'プロハンター最高峰のストッピングライフル。二連同時発射で象やインムライオンの突進を止める決戦兵器。'
   }
 };
@@ -428,19 +441,19 @@ const VEHICLE_IDS = Object.keys(VEHICLES);
 const ROLES = {
   pro_hunter: {
     id: 'pro_hunter', n: 'プロハンター', cat: 'hunter', hp: 115, hire: 110, spd: 58,
-    gun: 'lee', dmg: 22, range: 175, rate: 1.15, acc: 0.82,
+    gun: 'lee', dmg: 22, range: 340, rate: 1.15, acc: 0.82,
     shirt: '#b6a174', hat: '#d7c69e', hatStyle: 'pith',
     desc: '中距離からの安定したライフル支援射撃。主人公の側方を守る。'
   },
   sniper: {
     id: 'sniper', n: '凄腕狙撃手', cat: 'hunter', hp: 95, hire: 165, spd: 56,
-    gun: 'mauser', dmg: 38, range: 240, rate: 1.65, acc: 0.94, crit: 0.35,
+    gun: 'mauser', dmg: 38, range: 480, rate: 1.65, acc: 0.94, crit: 0.35,
     shirt: '#8d8058', hat: '#6b5336', hatStyle: 'safari',
     desc: '長射程・高クリティカル率の精密射撃。距離を取り大型獣の急所を狙う。'
   },
   elephant_gunner: {
     id: 'elephant_gunner', n: '象撃ちの古強者', cat: 'hunter', hp: 155, hire: 240, spd: 52,
-    gun: 'hh375', dmg: 48, range: 155, rate: 1.45, acc: 0.84, stop: 1.2,
+    gun: 'hh375', dmg: 48, range: 300, rate: 1.45, acc: 0.84, stop: 1.2,
     shirt: '#7a6948', hat: '#4d3a24', hatStyle: 'safari',
     desc: '高耐久・大口径銃による高いストッピングパワー。突進する猛獣の前衛を担う。'
   },
@@ -479,55 +492,64 @@ const PERSONALITIES = ['勇敢', '慎重', '忠実', '強欲', '冷静', '豪胆
 // ===================== 野生動物＆幻獣インムライオン =====================
 const SPECIES = {
   gazelle: {
-    id: 'gazelle', n: 'トムソンガゼル', hp: 46, spd: 78, runSpd: 118, hr: 7, hgt: 11,
-    diet: 'herb', herd: [3, 6], aggro: 0, dmg: 6, sight: 135, hear: 120, scent: 140,
+    id: 'gazelle', n: 'トムソンガゼル', hp: 46, spd: 82, runSpd: 132, hr: 7, hgt: 11,
+    mass: 28, fov: 2.25, scentSens: 1.25,
+    diet: 'herb', herd: [3, 6], aggro: 0, dmg: 10, sight: 220, hear: 195, scent: 230,
     skull: 0.4, surveyVal: 18, trophy: { id: 'gazelle_hide', n: 'ガゼルの毛皮', wt: 2, val: 26 },
-    desc: '俊足の草食獣。群れで草原と水飲み場を往復し、風上の匂いに敏感。'
+    desc: '俊足の草食獣。広い視野と鋭い嗅覚を持ち、異変を察知すると跳躍しながらジグザグに逃走する。'
   },
   zebra: {
-    id: 'zebra', n: 'サバンナシマウマ', hp: 82, spd: 68, runSpd: 108, hr: 9, hgt: 14,
-    diet: 'herb', herd: [3, 5], aggro: 0.1, dmg: 14, sight: 140, hear: 125, scent: 135,
+    id: 'zebra', n: 'サバンナシマウマ', hp: 82, spd: 72, runSpd: 122, hr: 9, hgt: 14,
+    mass: 320, fov: 2.2, scentSens: 1.15,
+    diet: 'herb', herd: [3, 5], aggro: 0.14, dmg: 22, sight: 235, hear: 210, scent: 220,
     skull: 0.65, surveyVal: 24, trophy: { id: 'zebra_pelt', n: 'シマウマの縞毛皮', wt: 4, val: 48 },
-    desc: '美しい縞模様の群れ。見張り役が警戒すると一斉に逃走する。'
+    desc: '警戒心が高い群れ。見張り役が異変を察知すると一斉に逃走し、パニック暴走時の衝突は極めて危険。'
   },
   hyena: {
-    id: 'hyena', n: 'ブチハイエナ', hp: 74, spd: 62, runSpd: 94, hr: 8, hgt: 11,
-    diet: 'scav', herd: [2, 4], aggro: 0.65, dmg: 16, rate: 1.0, sight: 130, hear: 150, scent: 185,
+    id: 'hyena', n: 'ブチハイエナ', hp: 74, spd: 64, runSpd: 104, hr: 8, hgt: 11,
+    mass: 68, fov: 1.35, scentSens: 1.45,
+    diet: 'scav', herd: [2, 4], aggro: 0.62, dmg: 16, rate: 1.0, sight: 205, hear: 225, scent: 290,
     skull: 0.85, surveyVal: 22, trophy: { id: 'hyena_pelt', n: 'ハイエナの毛皮', wt: 3, val: 38 },
-    desc: '死骸や弱った獲物に群がる捕食者。血の匂いに引き寄せられる。'
+    desc: '群れで周囲を旋回しながら隙を窺う捕食者。血の匂いに引き寄せられる。'
   },
   leopard: {
-    id: 'leopard', n: 'アフリカヒョウ', hp: 108, spd: 68, runSpd: 124, hr: 8, hgt: 11,
-    diet: 'ambush', herd: [1, 1], aggro: 0.88, dmg: 26, rate: 0.85, sight: 150, hear: 165, scent: 155,
+    id: 'leopard', n: 'アフリカヒョウ', hp: 108, spd: 70, runSpd: 136, hr: 8, hgt: 11,
+    mass: 72, fov: 1.15, scentSens: 1.15,
+    diet: 'ambush', herd: [1, 1], aggro: 0.88, dmg: 26, rate: 0.85, sight: 245, hear: 250, scent: 240,
     skull: 0.9, surveyVal: 42, trophy: { id: 'leopard_pelt', n: 'ヒョウの斑点毛皮', wt: 4, val: 115 },
-    desc: '背の高い草むらに潜伏し、接近した隊員へ高速で急襲する孤高の暗殺者。'
+    desc: '背の高い草むらに低く伏せて忍び寄り、射程内で急襲する孤高の暗殺者。'
   },
   buffalo: {
-    id: 'buffalo', n: 'アフリカスイギュウ', hp: 230, spd: 46, runSpd: 106, hr: 11, hgt: 16,
-    diet: 'charge', herd: [2, 4], aggro: 0.55, dmg: 38, rate: 1.35, sight: 130, hear: 115, scent: 145,
+    id: 'buffalo', n: 'アフリカスイギュウ', hp: 230, spd: 48, runSpd: 116, hr: 11, hgt: 16,
+    mass: 720, fov: 1.95, scentSens: 1.2,
+    diet: 'charge', herd: [2, 4], aggro: 0.58, dmg: 38, rate: 1.35, sight: 210, hear: 190, scent: 240,
     skull: 1.55, charge: true, surveyVal: 38, trophy: { id: 'buffalo_horn', n: 'スイギュウの大角', wt: 6, val: 98 },
-    desc: '「黒い死神」。負傷や挑発で赤い予兆ラインを出し猛突進する。厚い頭骨に注意。'
+    desc: '「黒い死神」。威嚇や地面を掻く動作の後に猛突進する。厚い頭骨と強靭な骨格に注意。'
   },
   lion: {
-    id: 'lion', n: 'アフリカライオン', hp: 210, spd: 56, runSpd: 112, hr: 10, hgt: 15,
-    diet: 'pride', herd: [2, 3], aggro: 0.82, dmg: 34, rate: 1.05, sight: 160, hear: 145, scent: 160,
+    id: 'lion', n: 'アフリカライオン', hp: 210, spd: 58, runSpd: 122, hr: 10, hgt: 15,
+    mass: 195, fov: 1.2, scentSens: 1.2,
+    diet: 'pride', herd: [2, 3], aggro: 0.82, dmg: 34, rate: 1.05, sight: 260, hear: 230, scent: 250,
     skull: 1.25, surveyVal: 55, trophy: { id: 'lion_mane', n: '百獣の王の鬣毛皮', wt: 6, val: 165 },
-    desc: '複数で包囲し、弱った現地人スタッフを優先的に狙うサバンナの王者。'
+    desc: '低く身を伏せてストーキング接近し、複数で包囲して襲うサバンナの王者。'
   },
   rhino: {
-    id: 'rhino', n: 'クロサイ', hp: 360, spd: 42, runSpd: 112, hr: 13, hgt: 18,
-    diet: 'charge', herd: [1, 2], aggro: 0.72, dmg: 52, rate: 1.5, sight: 95, hear: 145, scent: 175,
+    id: 'rhino', n: 'クロサイ', hp: 360, spd: 44, runSpd: 120, hr: 13, hgt: 18,
+    mass: 1250, fov: 1.45, scentSens: 1.5,
+    diet: 'charge', herd: [1, 2], aggro: 0.72, dmg: 52, rate: 1.5, sight: 135, hear: 230, scent: 300,
     skull: 2.05, charge: true, surveyVal: 68, trophy: { id: 'rhino_horn', n: 'クロサイの角', wt: 7, val: 260 },
-    desc: '視力は弱いが嗅覚と突進力は凄まじい重装甲獣。闇市場で法外な高値がつく。'
+    desc: '視力は弱いが嗅覚と聴覚は鋭敏。パニックや激昂時の突進は凄まじい質量で吹き飛ばす。'
   },
   elephant: {
-    id: 'elephant', n: 'アフリカゾウ', hp: 520, spd: 38, runSpd: 96, hr: 16, hgt: 26,
-    diet: 'charge', herd: [2, 3], aggro: 0.45, dmg: 64, rate: 1.65, sight: 140, hear: 160, scent: 190,
+    id: 'elephant', n: 'アフリカゾウ', hp: 520, spd: 40, runSpd: 102, hr: 16, hgt: 26,
+    mass: 4500, fov: 1.75, scentSens: 1.6,
+    diet: 'charge', herd: [2, 3], aggro: 0.45, dmg: 64, rate: 1.65, sight: 215, hear: 255, scent: 330,
     skull: 2.35, charge: true, surveyVal: 82, trophy: { id: 'ivory', n: '極上の象牙', wt: 10, val: 380 },
-    desc: 'サバンナ最大の巨獣。怒らせれば車両すら弾き飛ばす。重口径ライフルが不可欠。'
+    desc: 'サバンナ最大の巨獣。威嚇・模擬突進の後に本気突進する。重口径ライフルと急所狙撃が不可欠。'
   },
   inmu_lion: {
-    id: 'inmu_lion', n: '幻獣 インムライオン', hp: 1650, spd: 62, runSpd: 138, hr: 18, hgt: 28,
+    id: 'inmu_lion', n: '幻獣 インムライオン', hp: 1650, spd: 64, runSpd: 145, hr: 18, hgt: 28,
+    mass: 1400, fov: 2.5, scentSens: 2.0,
     diet: 'boss', herd: [1, 1], aggro: 1.0, dmg: 58, rate: 1.05, sight: 999, hear: 999, scent: 999,
     skull: 2.2, boss: true, surveyVal: 300, trophy: { id: 'inmu_trophy', n: 'インムライオンの漆黒紅鬣', wt: 12, val: 2500 },
     desc: '通常ライオンの2.5倍の巨体と漆黒・深紅の鬣を持つ未知の生命体。油断した隊を容赦なく全滅させる。'
@@ -538,25 +560,25 @@ const SPECIES = {
 const ZONES = [
   {
     id: 'mwanza_plains', idx: 1, n: '第1区域：ムワンザ草原', reqRep: 0,
-    mw: 64, mh: 64, elevAmp: 12, biome: 'plains',
+    mw: 160, mh: 160, elevAmp: 12, biome: 'plains',
     species: ['gazelle', 'zebra', 'hyena'],
-    desc: 'なだらかな草原と水飲み場が広がる入門区域。ガゼル・シマウマの群れとハイエナが生息。'
+    desc: '広大な草原と点在する水飲み場。風向きと足音に気をつけながら獲物を探す入門区域。'
   },
   {
     id: 'serengeti_corridor', idx: 2, n: '第2区域：セレンゲティ水辺回廊', reqRep: 120,
-    mw: 70, mh: 70, elevAmp: 18, biome: 'corridor',
+    mw: 168, mh: 168, elevAmp: 18, biome: 'corridor',
     species: ['zebra', 'gazelle', 'buffalo', 'leopard', 'lion'],
     desc: '川沿いの渓谷と大移動ルート。スイギュウの群れ、草むらのヒョウ、ライオンのプライドが潜む。'
   },
   {
     id: 'acacia_bush', idx: 3, n: '第3区域：深部アカシア・ブッシュ', reqRep: 320,
-    mw: 74, mh: 74, elevAmp: 24, biome: 'bush',
+    mw: 176, mh: 176, elevAmp: 24, biome: 'bush',
     species: ['buffalo', 'lion', 'leopard', 'rhino', 'elephant'],
-    desc: '岩山と密林が交錯する危険地帯。クロサイとアフリカゾウが生息し、謎の巨大爪痕が発見されている。'
+    desc: '岩山と密林が交錯する広大な危険地帯。クロサイとアフリカゾウが生息し、謎の巨大爪痕が発見されている。'
   },
   {
     id: 'forbidden_valley', idx: 4, n: '第4区域：禁断の谷（インムライオンの領域）', reqRep: 600,
-    mw: 76, mh: 76, elevAmp: 34, biome: 'valley',
+    mw: 184, mh: 184, elevAmp: 34, biome: 'valley',
     species: ['hyena', 'lion', 'buffalo', 'inmu_lion'],
     desc: '赤土の断崖がそびえる魔境。過去の調査隊が消息を絶った地であり、幻獣インムライオンが潜む。'
   }
@@ -567,37 +589,33 @@ const TUTORIAL_STEPS = [
   '① ムワンザ前哨基地を歩いて施設を見てみよう（WASD移動 / Pキーで主観視点切替）',
   '② 「酒場・雇用所」に入り（Eキー）、ハンター仲間と現地スタッフ（トラッカー・ポーター）を雇おう',
   '③ 南の「サファリ出発ゲート」から第1区域『ムワンザ草原』へ出撃しよう',
-  '④ 風向きに注意し、痕跡・水飲み場を調べる(E)か、狙いを定めて(F/息止めSpace)狩猟＆解体(E)しよう',
+  '④ 風向き（Yキーで灰テスト・草の揺れ・塵の流れ）を確認し、風下からしゃがみ(Ctrl)で静かに接近して調査(E)または狙撃しよう',
   '⑤ ベースキャンプ（テント）で Eキーを押して街へ帰還し、王立博物学協会 or 闇マーケットで換金しよう',
   '⑥ 銃器・車両・編成を強化し、第4区域『禁断の谷』で幻獣インムライオンの調査完了または討伐に挑め！'
 ];
 
 const TIPS_HTML = `
 <h2>サファリ手引き（1952年版）</h2>
-<h3>1. 1950年代サファリの役割分担</h3>
-<p>単独行動は自殺行為です。酒場で<strong>ハンター仲間</strong>（カーキ服＋ヘルメット）と<strong>現地人スタッフ</strong>（タンクトップ＋短パン）をバランスよく雇いましょう。</p>
+<h3>1. 風・匂い移流・音響ステルス</h3>
+<p>広大なサバンナでは<strong>有利な風下ポジションを取るまでが勝負</strong>です。風向きは舞い飛ぶ葉・砂塵・揺れる草木、および左上の風向計で確認できます（<b>Yキー</b>で灰を撒いて風の流れを確認可能）。</p>
 <ul>
-  <li><b>トラッカー</b>：足跡・糞・水飲み場・移動ルートを可視化し、調査報酬 +35%。</li>
-  <li><b>ポーター</b>：1人につき積載上限 +10、予備弾携行量増加。</li>
-  <li><b>ガンベアラー</b>：主人公のリロード時間大幅短縮（-25%〜最大-60%）。</li>
-  <li><b>スキナー</b>：解体短縮＆毛皮・象牙の品質向上（闇市場価値 +35%）。</li>
-  <li><b>キャンプコック</b>：キャンプ・車両周辺での自然回復＆士気維持。</li>
+  <li><b>匂いの拡散と移流</b>：主人公や負傷個体から匂いの塊が風下へ流れます。風上に立つと遠距離から匂いで察知されます（トラッカー同行時は微かに可視化）。</li>
+  <li><b>音の伝播</b>：歩行・車両・リロード・発砲音は風下へより遠く届きます。<b>しゃがみ（Ctrl）</b>や丘の稜線・背の高い草むらを使い静かに近づきましょう。</li>
+  <li><b>警戒・密かな退避・パニック暴走</b>：気配に気づいた動物は首を上げて警戒し、そっと離れるか、驚いて<b>パニック暴走</b>します。暴走中のシマウマやスイギュウに衝突されると大ダメージ＆吹き飛ばしを受けるため、<b>Shift回避</b>が重要です！</li>
 </ul>
-<h3>2. 生態調査（合法）と闇マーケット（密猟）</h3>
-<p><b>王立博物学協会</b>へ痕跡・水飲み場・移動ルート・生体観察データを売ると安全に資金と<strong>調査実績</strong>が貯まり、第2〜第4区域が解放されます。<br>
-<b>闇マーケット倉庫</b>では象牙・サイ角・毛皮を高値換金できますが、<strong>取締警戒度（ヒート）</strong>が上がると監視隊の罰金や検問が発生します（賄賂で低下可能）。</p>
-<h3>3. 本格銃器ハンドリング＆命中部位判定</h3>
+<h3>2. 弾道シミュレーション・骨＆臓器破壊・X線キルカム</h3>
 <ul>
-  <li><b>主観視点（Pキー）</b>：起伏のあるボクセル地形を一人称で踏破し、<b>右クリック / Fキー</b>でアイアンサイト／スコープを覗けます。</li>
-  <li><b>息止め（Space）＆しゃがみ（Ctrl）</b>：照準の呼吸ブレをピタリと抑えます。</li>
-  <li><b>手動コッキング（Cキー）</b>：ボルトアクション発射後は Cキーで次弾装填（タイトル画面・手帳からオート補助も切替可）。</li>
-  <li><b>二連銃モード切替（Bキー）</b>：単発 ⇔ 二連同時発射（大反動・超火力）。</li>
-  <li><b>命中部位判定</b>：<b>頭部/脳</b>（超致命・ただしゾウ/サイは厚い頭骨で低口径を弾く）、<b>心臓/肺</b>（致命＋重度出血→血痕追跡）、<b>胴体</b>、<b>脚部</b>（移動・突進速度低下）。</li>
+  <li><b>風と重力の弾道</b>：遠距離射撃では横風による弾道ドリフトと重力ドロップが発生します。風向計の横風表示を読み、<b>息止め（Space）＋しゃがみ（Ctrl）</b>で狙撃しましょう。</li>
+  <li><b>骨・臓器単位の貫通破壊</b>：頭蓋骨・脳・頸椎/胸椎・肋骨・肩甲骨・大腿骨・心臓・肺・肝臓・胃腸を3Dモデルで貫通判定します。脳/頸椎は即死、心臓は数秒で絶命、肺/肝臓は失血追跡、脚骨粉砕は永久跛行（突進不能）となります。</li>
+  <li><b>X線キルカム</b>：致命傷や骨格粉砕時に、弾道飛行と体内X線貫通をスローモーション再生します（クリック/Space/Escでスキップ可、手帳から常時/致命のみ/OFF切替可）。</li>
 </ul>
-<h3>4. 動物生態シミュレーション</h3>
-<p>左上の<strong>風向計</strong>に注目！風上から近づくと動物に匂いを察知され逃走・反撃されます。風下からしゃがみ移動や丘の稜線を使って接近しましょう。負傷した獲物は血痕を残して逃げるため、血痕を追跡して仕留めます。</p>
-<h3>5. 車両運用＆戦術指示（Oキー）＆インムライオン</h3>
-<p>車両はサバンナ内で <b>Eキー</b> で乗降・運転でき、夜間ヘッドライトや猛獣の突進防壁になります。<b>Oキー</b>で時間をスローにし、隊員へ「追従／待機／一斉射撃／獲物解体／車両へ退避」を指示可能。第4区域のインムライオンは3フェーズの猛攻を仕掛けてくるため、赤い予兆を <b>Shift回避</b> し、重口径二連銃と隊員の一斉射撃で怯ませましょう！</p>
+<h3>3. 1950年代サファリの役割分担と銃器操作</h3>
+<ul>
+  <li><b>主観視点（P）</b>・<b>ADS構え（右クリック/F）</b>・<b>コッキング（C）</b>・<b>二連同時切替（B）</b>・<b>戦術スロー指示（O）</b>・<b>救急（H）</b>・<b>照明弾（G）</b>。</li>
+  <li><b>トラッカー</b>（痕跡・ルート・匂い可視化＆調査報酬+35%）、<b>ポーター</b>（積載+10）、<b>ガンベアラー</b>（装填短縮）、<b>スキナー</b>（解体＆闇価値+35%）、<b>キャンプコック</b>（自然回復）。</li>
+</ul>
+<h3>4. 生態調査（合法）と闇マーケット（密猟）＆インムライオン</h3>
+<p><b>王立博物学協会</b>で調査実績を積んで第2〜第4区域を解放。<b>闇マーケット</b>は高値ですが警戒度（ヒート）上昇に注意。第4区域のインムライオンは3フェーズの猛攻を仕掛けるため、重口径銃と隊員の一斉射撃で挑みましょう！</p>
 `;
 
 const RADIO_LINES = {
@@ -1583,8 +1601,9 @@ function bakeGroundCanvas(W, biome, seed) {
     valley: { lo: [132, 62, 42], hi: [168, 84, 52], dirt: [110, 48, 34] }
   }[biome] || { lo: [152, 138, 74], hi: [188, 162, 88], dirt: [156, 114, 72] };
 
-  for (let y = 0; y < mh; y++) {
-    for (let x = 0; x < mw; x++) {
+  const step = mw >= 1400 ? 2 : 1;
+  for (let y = 0; y < mh; y += step) {
+    for (let x = 0; x < mw; x += step) {
       const idx = y * mw + x;
       const h = TH[idx];
       const hx = TH[y * mw + Math.min(mw - 1, x + 2)];
@@ -1612,11 +1631,21 @@ function bakeGroundCanvas(W, biome, seed) {
           r *= 0.88; g *= 0.88; b *= 0.88;
         }
       }
-      const pi = idx * 4;
-      p[pi] = clamp(r * slopeShade, 0, 255);
-      p[pi + 1] = clamp(g * slopeShade, 0, 255);
-      p[pi + 2] = clamp(b * slopeShade, 0, 255);
-      p[pi + 3] = 255;
+      const cr = clamp(r * slopeShade, 0, 255) | 0;
+      const cg = clamp(g * slopeShade, 0, 255) | 0;
+      const cb = clamp(b * slopeShade, 0, 255) | 0;
+      if (step === 1) {
+        const pi = idx * 4;
+        p[pi] = cr; p[pi + 1] = cg; p[pi + 2] = cb; p[pi + 3] = 255;
+      } else {
+        for (let dy = 0; dy < 2 && y + dy < mh; dy++) {
+          let pi = ((y + dy) * mw + x) * 4;
+          for (let dx = 0; dx < 2 && x + dx < mw; dx++) {
+            p[pi] = cr; p[pi + 1] = cg; p[pi + 2] = cb; p[pi + 3] = 255;
+            pi += 4;
+          }
+        }
+      }
     }
   }
   ctx.putImageData(id, 0, 0);
@@ -1645,7 +1674,9 @@ function buildTownWorld() {
     road: new Uint8Array(mw * mh),
     props: [], doors: [], ents: [], tracks: [], bodies: [],
     bul: [], fx: [], tele: [], flares: [], cas: [], blood: [], txt: [],
-    waterHoles: [], routes: [], vehicleObj: null, campPos: null
+    waterHoles: [], routes: [], vehicleObj: null, campPos: null,
+    windAng: 0.4, windBase: 10, windSpd: 0.6, windV: 10, windGust: 0,
+    windVx: 9, windVy: 4, windParts: [], scents: [], soundWaves: []
   };
 
   // なだらかな前哨基地の丘陵
@@ -1705,6 +1736,8 @@ function buildSavannaWorld(zone) {
   const mw = zone.mw, mh = zone.mh;
   const mwp = mw * TS, mhp = mh * TS;
   const seed = zone.idx * 733 + Math.floor(R() * 900);
+  const initAng = rnf(0, TAU);
+  const initBase = rnf(12, 24);
   const W = {
     mode: 'safari', zone, mw, mh, mwp, mhp, seed,
     TH: new Float32Array(mwp * mhp),
@@ -1714,46 +1747,57 @@ function buildSavannaWorld(zone) {
     props: [], doors: [], ents: [], tracks: [], bodies: [],
     bul: [], fx: [], tele: [], flares: [], cas: [], blood: [], txt: [],
     waterHoles: [], routes: [], vehicleObj: null,
-    campPos: { x: 9 * TS, y: (mh - 9) * TS },
-    windAng: rnf(0, TAU), windSpd: rnf(0.6, 1.4),
+    campPos: { x: 11 * TS, y: (mh - 11) * TS },
+    windAng: initAng, windBase: initBase, windSpd: initBase / 16,
+    windV: initBase, windGust: 0,
+    windVx: Math.cos(initAng) * initBase, windVy: Math.sin(initAng) * initBase,
+    windParts: [], scents: [], soundWaves: [],
     inmuClawFound: false, inmuSpotted: false, inmuPhase: 1,
     inmuSurvey: 0, inmuDefeated: false
   };
 
-  // 水飲み場の候補（2〜3か所）
-  const whCount = zone.idx === 4 ? 1 : 3;
-  for (let i = 0; i < whCount; i++) {
-    const wx = ri(18, mw - 14) * TS;
-    const wy = ri(12, mh - 18) * TS;
-    W.waterHoles.push({ id: `wh_${i}`, x: wx, y: wy, r: ri(46, 68), surveyed: false });
+  // 水飲み場の候補（広大マップに合わせて点在配置）
+  const whCount = zone.idx === 4 ? 2 : 5;
+  let whGuard = 0;
+  while (W.waterHoles.length < whCount && whGuard++ < 80) {
+    const wx = ri(22, mw - 18) * TS;
+    const wy = ri(18, mh - 22) * TS;
+    if (hyp(wx - W.campPos.x, wy - W.campPos.y) < 340) continue;
+    if (W.waterHoles.some(o => hyp(o.x - wx, o.y - wy) < 380)) continue;
+    W.waterHoles.push({ id: `wh_${W.waterHoles.length}`, x: wx, y: wy, r: ri(54, 78), surveyed: false });
   }
 
-  // 連続ハイトマップ生成（地形の起伏＋水飲み場の窪地＋禁断の谷の断崖）
-  for (let y = 0; y < mhp; y++) {
-    for (let x = 0; x < mwp; x++) {
-      let h = fbm(x / 170, y / 170, seed) * zone.elevAmp;
+  // 連続ハイトマップ生成（4x4ストライドで高速化＋地形の起伏・コピエ・谷の断崖）
+  const TH = W.TH;
+  for (let y = 0; y < mhp; y += 4) {
+    for (let x = 0; x < mwp; x += 4) {
+      let h = fbm(x / 230, y / 230, seed) * zone.elevAmp;
       // 岩山（コピエ）の隆起
-      const kop = vNoise(x / 110, y / 110, seed + 91);
-      if (kop > 0.68) h += (kop - 0.68) * zone.elevAmp * 2.2;
+      const kop = vNoise(x / 150, y / 150, seed + 91);
+      if (kop > 0.66) h += (kop - 0.66) * zone.elevAmp * 2.4;
       // 第4区域「禁断の谷」は外縁が赤土の渓谷断崖
       if (zone.idx === 4) {
-        const cx = (x - mwp * 0.5) / (mwp * 0.45);
-        const cy = (y - mhp * 0.5) / (mhp * 0.45);
-        const rim = Math.max(0, hyp(cx, cy) - 0.62);
-        h += rim * 38;
+        const cx = (x - mwp * 0.5) / (mwp * 0.46);
+        const cy = (y - mhp * 0.5) / (mhp * 0.46);
+        const rim = Math.max(0, hyp(cx, cy) - 0.64);
+        h += rim * 42;
       }
       // ベースキャンプ付近は平らにする
       const dc = hyp(x - W.campPos.x, y - W.campPos.y);
-      if (dc < 110) h *= clamp((dc - 55) / 55, 0.25, 1);
+      if (dc < 130) h *= clamp((dc - 65) / 65, 0.25, 1);
       // 水飲み場は窪地へ沈める
       for (const wh of W.waterHoles) {
         const dw = hyp(x - wh.x, y - wh.y);
-        if (dw < wh.r + 36) {
-          const t = clamp((dw - wh.r) / 36, 0, 1);
+        if (dw < wh.r + 44) {
+          const t = clamp((dw - wh.r) / 44, 0, 1);
           h *= t * t;
         }
       }
-      W.TH[y * mwp + x] = Math.max(0, h);
+      const hv = Math.max(0, h);
+      for (let dy = 0; dy < 4 && y + dy < mhp; dy++) {
+        const row = (y + dy) * mwp + x;
+        for (let dx = 0; dx < 4 && x + dx < mwp; dx++) TH[row + dx] = hv;
+      }
     }
   }
 
@@ -1790,24 +1834,26 @@ function buildSavannaWorld(zone) {
   W.props.push({ x: W.campPos.x + 20, y: W.campPos.y + 8, img: bkProp('campfire'), kind: 'campfire' });
   W.doors.push({ id: 'camp_return', n: 'ベースキャンプ（街へ帰還）', x: W.campPos.x, y: W.campPos.y + 10 });
 
-  // アカシア、バオバブ、岩山、背の高い草むらを配置
-  const treeCount = zone.idx === 3 ? 65 : zone.idx === 4 ? 32 : 46;
+  // アカシア、バオバブ、岩山を広大マップに合わせて配置
+  const areaScale = (mw * mh) / (64 * 64);
+  const treeCount = Math.round((zone.idx === 3 ? 52 : zone.idx === 4 ? 26 : 36) * Math.min(5.2, areaScale));
   for (let i = 0; i < treeCount; i++) {
-    const tx = ri(3, mw - 4), ty = ri(3, mh - 4);
+    const tx = ri(4, mw - 5), ty = ri(4, mh - 5);
     const px = tx * TS, py = ty * TS;
-    if (W.solid[ty * mw + tx] || hyp(px - W.campPos.x, py - W.campPos.y) < 105) continue;
+    if (W.solid[ty * mw + tx] || hyp(px - W.campPos.x, py - W.campPos.y) < 130) continue;
     const kind = zone.idx === 4 ? 'redrock' : (R() < 0.65 ? 'acacia' : R() < 0.5 ? 'baobab' : 'kopje');
     W.props.push({ x: px, y: py, img: bkProp(kind, i % 6), kind });
     W.solid[ty * mw + tx] = 1;
   }
 
-  // 背の高い草むら（通り抜け可能・ヒョウ潜伏＆隠密カバー）
-  for (let i = 0; i < 85; i++) {
-    const tx = ri(3, mw - 4), ty = ri(3, mh - 4);
+  // 背の高い草むら（通り抜け可能・隠密カバー・風で揺れる）
+  const grassCount = Math.round(78 * Math.min(5.2, areaScale));
+  for (let i = 0; i < grassCount; i++) {
+    const tx = ri(4, mw - 5), ty = ri(4, mh - 5);
     if (W.solid[ty * mw + tx]) continue;
     const px = tx * TS, py = ty * TS;
-    if (hyp(px - W.campPos.x, py - W.campPos.y) < 85) continue;
-    W.props.push({ x: px, y: py, img: bkProp('tallgrass', i % 5), kind: 'tallgrass', pass: true });
+    if (hyp(px - W.campPos.x, py - W.campPos.y) < 100) continue;
+    W.props.push({ x: px, y: py, img: bkProp('tallgrass', i % 5), kind: 'tallgrass', pass: true, phase: rnf(0, TAU) });
     W.tallGrass[ty * mw + tx] = 1;
   }
 
@@ -1815,7 +1861,7 @@ function buildSavannaWorld(zone) {
   if (zone.idx >= 3) {
     W.tracks.push({
       id: 'inmu_claw_0', kind: 'claw', sp: 'inmu_lion',
-      x: mwp * 0.55 + rnf(-80, 80), y: mhp * 0.45 + rnf(-80, 80),
+      x: mwp * 0.58 + rnf(-160, 160), y: mhp * 0.42 + rnf(-160, 160),
       age: 0, surveyed: false, special: true
     });
   }
@@ -1836,8 +1882,940 @@ function buildMinimap(W) {
 }
 
 
+// ===== src/wind.js =====
+// ===================== 風場・匂い移流拡散・音響伝播シミュレーション =====================
+
+let scentEmitT = 0;
+let stepNoiseT = 0;
+let windGustT = 4;
+
+// 風向き名称（8方位）
+function windDirLabel(ang) {
+  const dirs = ['東', '南東', '南', '南西', '西', '北西', '北', '北東'];
+  const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+  return dirs[idx];
+}
+
+// 照準方向に対する横風・向かい風成分を計算
+function getCrosswind(aimAng) {
+  if (!W) return { cross: 0, head: 0, speedMs: 0 };
+  const rel = angDiff(W.windAng, aimAng);
+  const speedMs = (W.windV || 0) * 0.28; // m/s 換算
+  return {
+    cross: Math.sin(rel) * speedMs, // +は右へ流す風、-は左へ流す風
+    head: -Math.cos(rel) * speedMs,
+    speedMs
+  };
+}
+
+// 灰を撒いて風向きを確認する（Yキー）
+function checkWindAsh() {
+  if (!W || !P || P.down) return;
+  const px = P.e.x + Math.cos(P.e.face) * 7;
+  const py = P.e.y + Math.sin(P.e.face) * 7;
+  const pz = getElev(W, px, py) + (P.crouch ? 5 : 8.5);
+  for (let i = 0; i < 24; i++) {
+    W.windParts.push({
+      x: px + rnf(-3, 3), y: py + rnf(-3, 3), z: pz + rnf(-1, 2.5),
+      vx: W.windVx * rnf(0.85, 1.25) + rnf(-3, 3),
+      vy: W.windVy * rnf(0.85, 1.25) + rnf(-3, 3),
+      vz: rnf(-1.5, 2.2),
+      life: rnf(1.8, 3.2), maxLife: 3.2,
+      kind: 'ash', sz: rnf(1.4, 2.6)
+    });
+  }
+  const ms = ((W.windV || 0) * 0.28).toFixed(1);
+  ftxt(P.e.x, P.e.y, `灰テスト：${windDirLabel(W.windAng)}へ ${ms}m/s`, '#d8e8f8');
+  toast(`風向確認：${windDirLabel(W.windAng)}方向へ風速 ${ms} m/s`);
+}
+
+// 匂いパフの放出
+function emitScentPuff(x, y, str, kind = 'player') {
+  if (!W || !W.scents) return;
+  W.scents.push({
+    x: x + rnf(-2, 2), y: y + rnf(-2, 2),
+    r: kind === 'player' ? 10 : 12,
+    age: 0, maxAge: kind === 'player' ? 24 : 30,
+    str, kind
+  });
+  if (W.scents.length > 180) W.scents.shift();
+}
+
+// 指定座標での匂い濃度をサンプリング（0..2+）
+function sampleScentAt(W, x, y, kind = 'player') {
+  if (!W || !W.scents || !W.scents.length) return 0;
+  let total = 0;
+  for (let i = 0; i < W.scents.length; i++) {
+    const s = W.scents[i];
+    if (s.kind !== kind) continue;
+    const dx = x - s.x, dy = y - s.y;
+    const r = s.r;
+    if (Math.abs(dx) > r || Math.abs(dy) > r) continue;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= r * r) continue;
+    const falloff = 1 - Math.sqrt(d2) / r;
+    const ageFade = clamp(1 - s.age / s.maxAge, 0, 1);
+    total += s.str * falloff * ageFade;
+  }
+  return total;
+}
+
+// 風による音響変調を考慮した音の発生と伝播
+function emitSound(x, y, radius, kind = 'step', fromPlayer = true) {
+  if (!W || W.mode !== 'safari') return;
+  // 視覚的な音波リング（射撃や大きめの音）
+  if (W.soundWaves && (kind === 'shot' || kind === 'flare' || radius >= 55)) {
+    W.soundWaves.push({
+      x, y, r: 4, maxR: Math.min(220, radius * 0.55),
+      life: kind === 'shot' ? 0.55 : 0.42,
+      maxLife: kind === 'shot' ? 0.55 : 0.42,
+      kind
+    });
+    if (W.soundWaves.length > 24) W.soundWaves.shift();
+  }
+
+  const g0 = getElev(W, x, y) + 6;
+  const wSpd = clamp(W.windSpd || 1, 0.4, 2.2);
+
+  for (const e of W.ents) {
+    if (e.hp <= 0) continue;
+    const sp = SPECIES[e.sp];
+    const d = hyp(e.x - x, e.y - y);
+    // 粗い距離カリング
+    const maxPossible = (radius + sp.hear * 0.45) * 1.6;
+    if (d > maxPossible) continue;
+
+    // 風向きによる音の伝播距離変化（風下へ伸び、風上へ縮む）
+    const toAnimal = Math.atan2(e.y - y, e.x - x);
+    const dot = Math.cos(angDiff(toAnimal, W.windAng)); // +1: 動物が風下, -1: 動物が風上
+    const windMod = clamp(1 + dot * 0.36 * Math.min(1.5, wSpd), 0.48, 1.55);
+
+    // 地形の起伏による遮蔽減衰
+    const ge = getElev(W, e.x, e.y) + sp.hgt * 0.6;
+    const losMod = hasLOS(W, x, y, g0, e.x, e.y, ge) ? 1.0 : 0.60;
+
+    const effR = (radius + sp.hear * 0.38) * windMod * losMod;
+    if (d < effR) {
+      let loud = clamp(1 - d / effR, 0.05, 1.0);
+      if (kind === 'shot') loud = clamp(loud * 1.45, 0.25, 1.0);
+      if (kind === 'vehicle') loud = clamp(loud * 1.15, 0.15, 1.0);
+      if (typeof onAnimalHearSound === 'function') {
+        onAnimalHearSound(e, x, y, loud, kind, fromPlayer);
+      }
+    }
+  }
+}
+
+// 毎フレームの風・塵葉・匂い移流・プレイヤー足音更新
+function updateWindAndStealth(dt) {
+  if (!W || W.mode !== 'safari' || !P) return;
+
+  // 1) 風向・突風の自然な変化
+  W.windAng += (Math.sin(G.t * 0.035) * 0.025 + Math.cos(G.t * 0.017) * 0.015) * dt;
+  windGustT -= dt;
+  if (windGustT <= 0) {
+    windGustT = rnf(5, 13);
+    W.windGustTarget = R() < 0.45 ? rnf(6, 15) : 0;
+  }
+  W.windGust += ((W.windGustTarget || 0) - (W.windGust || 0)) * Math.min(1, dt * 0.9);
+  W.windV = clamp((W.windBase || 16) + W.windGust, 7, 36);
+  W.windSpd = W.windV / 16;
+  W.windVx = Math.cos(W.windAng) * W.windV;
+  W.windVy = Math.sin(W.windAng) * W.windV;
+
+  // 2) 環境パーティクル（枯葉・砂塵・草の穂）をカメラ周辺で舞わせる
+  const targetParts = 105;
+  while (W.windParts.length < targetParts) {
+    const ang = R() * TAU, dist = rnf(15, 420);
+    const px = P.e.x + Math.cos(ang) * dist;
+    const py = P.e.y + Math.sin(ang) * dist;
+    const kind = R() < 0.42 ? 'dust' : R() < 0.78 ? 'leaf' : 'seed';
+    W.windParts.push({
+      x: px, y: py, z: getElev(W, px, py) + rnf(2, 22),
+      vx: W.windVx, vy: W.windVy, vz: rnf(-1, 1.5),
+      life: rnf(1.2, 4.0), maxLife: 4.0,
+      kind, sz: kind === 'leaf' ? rnf(1.8, 2.8) : rnf(1.1, 1.9),
+      ph: rnf(0, TAU)
+    });
+  }
+  for (let i = W.windParts.length - 1; i >= 0; i--) {
+    const pt = W.windParts[i];
+    pt.life -= dt;
+    const turb = pt.kind === 'ash' ? 0.35 : 1.0;
+    const wx = W.windVx * (pt.kind === 'leaf' ? 1.15 : pt.kind === 'ash' ? 1.0 : 1.35);
+    const wy = W.windVy * (pt.kind === 'leaf' ? 1.15 : pt.kind === 'ash' ? 1.0 : 1.35);
+    pt.vx += (wx - pt.vx) * Math.min(1, dt * 3.5);
+    pt.vy += (wy - pt.vy) * Math.min(1, dt * 3.5);
+    pt.x += (pt.vx + Math.sin(G.t * 3 + (pt.ph || 0)) * 5 * turb) * dt;
+    pt.y += (pt.vy + Math.cos(G.t * 2.5 + (pt.ph || 0)) * 5 * turb) * dt;
+    pt.z += (pt.vz + Math.sin(G.t * 4 + (pt.ph || 0)) * 2.2 * turb) * dt;
+    const gEl = getElev(W, pt.x, pt.y);
+    if (pt.z < gEl + 1) { pt.z = gEl + 1.5; pt.vz = rnf(0.5, 2.5); }
+
+    if (pt.life <= 0 || hyp(pt.x - P.e.x, pt.y - P.e.y) > 460) {
+      if (pt.kind === 'ash') {
+        W.windParts.splice(i, 1);
+      } else {
+        // 風上側から再スポーンして自然な風の流れを維持
+        const side = rnf(-320, 320);
+        const back = rnf(120, 360);
+        const cos = Math.cos(W.windAng), sin = Math.sin(W.windAng);
+        pt.x = P.e.x - cos * back - sin * side;
+        pt.y = P.e.y - sin * back + cos * side;
+        pt.z = getElev(W, pt.x, pt.y) + rnf(2, 22);
+        pt.life = rnf(2.2, 4.5);
+        pt.maxLife = pt.life;
+      }
+    }
+  }
+
+  // 3) 匂いパフの放出と移流・拡散
+  scentEmitT -= dt;
+  if (scentEmitT <= 0 && !P.down) {
+    scentEmitT = 0.28;
+    const moveBoost = P.e.moving ? (P.crouch ? 0.95 : 1.35) : 0.72;
+    const vehBoost = P.inVehicle ? 1.85 : 1.0;
+    const sweatBoost = 1 + (1 - P.stamina / 100) * 0.45;
+    emitScentPuff(P.e.x, P.e.y, 0.78 * moveBoost * vehBoost * sweatBoost, 'player');
+  }
+  for (let i = W.scents.length - 1; i >= 0; i--) {
+    const s = W.scents[i];
+    s.age += dt;
+    if (s.age >= s.maxAge) {
+      W.scents.splice(i, 1);
+      continue;
+    }
+    // 風による移流＋乱流拡散
+    s.x += (W.windVx * 1.15 + Math.sin(s.age * 1.7 + i) * 3.2) * dt;
+    s.y += (W.windVy * 1.15 + Math.cos(s.age * 1.4 + i) * 3.2) * dt;
+    s.r += (4.8 + W.windV * 0.16) * dt;
+  }
+
+  // 4) プレイヤー＆車両の移動騒音
+  if (!P.down && P.e.moving) {
+    stepNoiseT -= dt;
+    if (stepNoiseT <= 0) {
+      const inGrass = W.tallGrass[Math.floor(P.e.y / TS) * W.mw + Math.floor(P.e.x / TS)];
+      if (P.inVehicle) {
+        stepNoiseT = 0.45;
+        emitSound(P.e.x, P.e.y, 260, 'vehicle', true);
+      } else if (P.crouch) {
+        stepNoiseT = 0.65;
+        emitSound(P.e.x, P.e.y, inGrass ? 26 : 18, 'step', true);
+      } else if (P.ads) {
+        stepNoiseT = 0.55;
+        emitSound(P.e.x, P.e.y, inGrass ? 34 : 26, 'step', true);
+      } else {
+        stepNoiseT = 0.36;
+        emitSound(P.e.x, P.e.y, inGrass ? 72 : 56, 'step', true);
+      }
+    }
+  } else {
+    stepNoiseT = Math.min(stepNoiseT, 0.12);
+  }
+
+  // 5) 音波リングの減衰
+  for (let i = W.soundWaves.length - 1; i >= 0; i--) {
+    const sw = W.soundWaves[i];
+    sw.life -= dt;
+    const t = 1 - sw.life / sw.maxLife;
+    sw.r = 4 + (sw.maxR - 4) * t;
+    if (sw.life <= 0) W.soundWaves.splice(i, 1);
+  }
+}
+
+
+// ===== src/anatomy.js =====
+// ===================== 骨・臓器単位 3D解剖学的貫通破壊シミュレーション =====================
+
+// 各種のボクセル実寸 [全長L, 全幅W, 全高H] (px)
+const ANAT_DIMS = {
+  gazelle:   [14,  7, 13],
+  zebra:     [17,  9, 15],
+  hyena:     [14,  8, 11],
+  leopard:   [17,  7, 10],
+  buffalo:   [20, 11, 15],
+  lion:      [20, 11, 14],
+  rhino:     [23, 13, 16],
+  elephant:  [28, 17, 24],
+  inmu_lion: [34, 21, 27]
+};
+
+// 標準化された四足獣の骨格・臓器モデル（正規化座標 u:前後[-0.5..0.5], v:左右[-0.5..0.5], h:高さ[0..1]）
+const ANAT_PARTS = [
+  // --- 骨格 ---
+  { id: 'skull',      n: '頭蓋骨',   kind: 'bone',  u:  0.36, v:  0.00, h: 0.78, ru: 0.14, rv: 0.25, rh: 0.15, resist: 14, skullScale: true, col: '#e8e4d4' },
+  { id: 'jaw',        n: '顎骨',     kind: 'bone',  u:  0.42, v:  0.00, h: 0.66, ru: 0.10, rv: 0.18, rh: 0.08, resist:  8, skullScale: true, col: '#dcd6c4' },
+  { id: 'cervical',   n: '頸椎',     kind: 'bone',  u:  0.22, v:  0.00, h: 0.71, ru: 0.11, rv: 0.12, rh: 0.08, resist: 10, spine: true, col: '#f2eee0' },
+  { id: 'thoracic',   n: '胸椎',     kind: 'bone',  u:  0.02, v:  0.00, h: 0.68, ru: 0.16, rv: 0.12, rh: 0.07, resist: 11, spine: true, col: '#f2eee0' },
+  { id: 'lumbar',     n: '腰椎',     kind: 'bone',  u: -0.20, v:  0.00, h: 0.65, ru: 0.13, rv: 0.12, rh: 0.07, resist: 10, limp: true,  col: '#ece8d8' },
+  { id: 'scapula_l',  n: '左肩甲骨', kind: 'bone',  u:  0.14, v: -0.34, h: 0.56, ru: 0.11, rv: 0.09, rh: 0.16, resist: 10, limp: true,  col: '#e4dfd0' },
+  { id: 'scapula_r',  n: '右肩甲骨', kind: 'bone',  u:  0.14, v:  0.34, h: 0.56, ru: 0.11, rv: 0.09, rh: 0.16, resist: 10, limp: true,  col: '#e4dfd0' },
+  { id: 'ribs_l',     n: '左肋骨',   kind: 'bone',  u:  0.02, v: -0.36, h: 0.52, ru: 0.20, rv: 0.08, rh: 0.17, resist:  7, col: '#dcd8c8' },
+  { id: 'ribs_r',     n: '右肋骨',   kind: 'bone',  u:  0.02, v:  0.36, h: 0.52, ru: 0.20, rv: 0.08, rh: 0.17, resist:  7, col: '#dcd8c8' },
+  { id: 'pelvis',     n: '骨盤',     kind: 'bone',  u: -0.30, v:  0.00, h: 0.56, ru: 0.12, rv: 0.28, rh: 0.13, resist: 12, limp: true,  col: '#e4dfd0' },
+  { id: 'humerus_l',  n: '左前脚骨', kind: 'bone',  u:  0.16, v: -0.24, h: 0.25, ru: 0.08, rv: 0.11, rh: 0.24, resist:  9, limp: true,  col: '#ded9c8' },
+  { id: 'humerus_r',  n: '右前脚骨', kind: 'bone',  u:  0.16, v:  0.24, h: 0.25, ru: 0.08, rv: 0.11, rh: 0.24, resist:  9, limp: true,  col: '#ded9c8' },
+  { id: 'femur_l',    n: '左大腿骨', kind: 'bone',  u: -0.26, v: -0.24, h: 0.26, ru: 0.09, rv: 0.12, rh: 0.25, resist: 10, limp: true,  col: '#ded9c8' },
+  { id: 'femur_r',    n: '右大腿骨', kind: 'bone',  u: -0.26, v:  0.24, h: 0.26, ru: 0.09, rv: 0.12, rh: 0.25, resist: 10, limp: true,  col: '#ded9c8' },
+
+  // --- 臓器 ---
+  { id: 'brain',      n: '脳',       kind: 'organ', u:  0.36, v:  0.00, h: 0.79, ru: 0.09, rv: 0.17, rh: 0.10, resist:  3, instakill: true, bleed: 4.0, mult: 2.8, col: '#ff66cc' },
+  { id: 'heart',      n: '心臓',     kind: 'organ', u:  0.12, v: -0.05, h: 0.45, ru: 0.10, rv: 0.17, rh: 0.11, resist:  4, deathT: 3.4,  bleed: 8.5, mult: 2.2, col: '#ff2838' },
+  { id: 'lung_l',     n: '左肺',     kind: 'organ', u:  0.02, v: -0.17, h: 0.53, ru: 0.17, rv: 0.15, rh: 0.14, resist:  3.5, deathT: 18, bleed: 5.5, mult: 1.65, col: '#ff8da1' },
+  { id: 'lung_r',     n: '右肺',     kind: 'organ', u:  0.02, v:  0.17, h: 0.53, ru: 0.17, rv: 0.15, rh: 0.14, resist:  3.5, deathT: 18, bleed: 5.5, mult: 1.65, col: '#ff8da1' },
+  { id: 'liver',      n: '肝臓',     kind: 'organ', u: -0.10, v:  0.10, h: 0.47, ru: 0.10, rv: 0.18, rh: 0.12, resist:  4, deathT: 58,   bleed: 3.8, mult: 1.35, col: '#a84e32' },
+  { id: 'stomach',    n: '胃',       kind: 'organ', u: -0.17, v: -0.10, h: 0.43, ru: 0.12, rv: 0.18, rh: 0.13, resist:  3.5, deathT: 135, bleed: 2.2, mult: 1.1, col: '#68b86a' },
+  { id: 'intestines', n: '腸',       kind: 'organ', u: -0.27, v:  0.00, h: 0.41, ru: 0.14, rv: 0.24, rh: 0.13, resist:  3.5, deathT: 170, bleed: 1.9, mult: 1.0, col: '#d8b454' }
+];
+
+function getSpeciesDims(spId) {
+  return ANAT_DIMS[spId] || [18, 10, 14];
+}
+
+// 点 (u,v,h) が四足獣の体躯エンベロープ内か判定
+function inBodyEnvelope(u, v, h) {
+  if (h < 0.02 || h > 0.98 || Math.abs(v) > 0.52 || Math.abs(u) > 0.54) return false;
+  // 胴体
+  if (u >= -0.44 && u <= 0.24 && h >= 0.34 && h <= 0.76 && Math.abs(v) <= 0.48) return true;
+  // 首・頭部
+  if (u >= 0.16 && u <= 0.52 && h >= 0.54 && h <= 0.96 && Math.abs(v) <= 0.34) return true;
+  // 前脚
+  if (u >= 0.04 && u <= 0.26 && h >= 0.02 && h <= 0.42 && Math.abs(v) >= 0.08 && Math.abs(v) <= 0.40) return true;
+  // 後脚
+  if (u >= -0.38 && u <= -0.14 && h >= 0.02 && h <= 0.44 && Math.abs(v) >= 0.08 && Math.abs(v) <= 0.40) return true;
+  return false;
+}
+
+// 楕円体内部判定
+function inEllipsoid(u, v, h, p) {
+  const du = (u - p.u) / p.ru;
+  const dv = (v - p.v) / p.rv;
+  const dh = (h - p.h) / p.rh;
+  return du * du + dv * dv + dh * dh <= 1.0;
+}
+
+// レイマーチングによる体内貫通・骨/臓器破壊シミュレーション
+function simulateAnatomicalHit(e, b, hitX, hitY, hitZ, falloff = 1.0) {
+  const sp = SPECIES[e.sp];
+  const [L, Wd, H] = getSpeciesDims(e.sp);
+  const gElev = getElev(W, e.x, e.y);
+
+  // 動物のローカル基底（f:前, r:右）
+  const cf = Math.cos(e.face), sf = Math.sin(e.face);
+  const rx = -sf, ry = cf;
+
+  // 弾丸速度を正規化方向へ変換
+  const vLen = Math.max(1, Math.hypot(b.vx, b.vy, b.vz || 0));
+  const dx = b.vx / vLen, dy = b.vy / vLen, dz = (b.vz || 0) / vLen;
+
+  // ローカル方向（px/px）
+  const ldx = dx * cf + dy * sf;
+  const ldy = dx * rx + dy * ry;
+  const ldz = dz;
+
+  // 命中座標をローカル座標へ（少し手前からマーチ開始して表面の骨を見逃さない）
+  const wx = hitX - e.x, wy = hitY - e.y, wz = hitZ - gElev;
+  let lx = (wx * cf + wy * sf) - ldx * 3.0;
+  let ly = (wx * rx + wy * ry) - ldy * 3.0;
+  let lz = wz - ldz * 3.0;
+
+  let energy = (b.pen || 1.0) * 64 * falloff;
+  const startEnergy = energy;
+  const stepPx = 0.45;
+  const maxSteps = Math.ceil((Math.hypot(L, Wd, H) + 8) / stepPx);
+
+  const hitPartsMap = new Map();
+  const hitParts = [];
+  const path = [];
+  let enteredBody = false;
+  let exitedBody = false;
+  let deflected = false;
+
+  for (let s = 0; s < maxSteps; s++) {
+    const u = lx / L;
+    const v = ly / Wd;
+    const h = lz / H;
+    const inBody = inBodyEnvelope(u, v, h);
+
+    if (inBody) {
+      if (!enteredBody) enteredBody = true;
+      path.push({ u, v, h, e: clamp(energy / startEnergy, 0, 1) });
+
+      let stepCost = 2.6; // 筋肉・軟組織
+      for (const part of ANAT_PARTS) {
+        if (!inEllipsoid(u, v, h, part)) continue;
+        const skullMod = part.skullScale ? (sp.skull || 1) : Math.sqrt(sp.skull || 1);
+        const effResist = part.kind === 'bone' ? part.resist * skullMod : part.resist;
+        stepCost = Math.max(stepCost, effResist);
+
+        if (!hitPartsMap.has(part.id)) {
+          // 初回命中記録
+          const stoppedByArmor = part.kind === 'bone' && energy < effResist * 2.1;
+          const status = stoppedByArmor
+            ? '跳弾/阻止'
+            : part.kind === 'bone'
+              ? (energy > effResist * 3.6 ? '粉砕' : '骨折')
+              : (energy > 28 ? '破裂貫通' : '損傷');
+          const rec = {
+            id: part.id, n: part.n, kind: part.kind, col: part.col,
+            status, u, v, h, part, stopped: stoppedByArmor
+          };
+          hitPartsMap.set(part.id, rec);
+          hitParts.push(rec);
+          if (stoppedByArmor) {
+            deflected = true;
+            energy = 0;
+            break;
+          }
+        }
+      }
+      if (energy <= 0) break;
+      energy -= stepCost * stepPx;
+      if (energy <= 0) break;
+    } else if (enteredBody) {
+      exitedBody = true;
+      path.push({ u, v, h, e: clamp(energy / startEnergy, 0, 1) });
+      break;
+    }
+
+    lx += ldx * stepPx;
+    ly += ldy * stepPx;
+    lz += ldz * stepPx;
+  }
+
+  // 結果の生理学的評価
+  let instakill = false;
+  let deathT = 0;
+  let limp = false;
+  let mult = 0.72; // 軟部組織のみ
+  let bleed = 1.1;
+  let lungHits = 0;
+  let boneHits = 0;
+  let vital = false;
+  let crit = false;
+
+  for (const hp of hitParts) {
+    const p = hp.part;
+    if (hp.stopped) {
+      mult = Math.min(mult, 0.28);
+      continue;
+    }
+    if (p.kind === 'bone') {
+      boneHits++;
+      mult += 0.22;
+      bleed += 0.5;
+      if (p.spine) { instakill = true; crit = true; mult = Math.max(mult, 2.5); bleed += 3.5; }
+      if (p.limp) limp = true;
+    } else {
+      if (p.instakill) { instakill = true; crit = true; }
+      if (p.id === 'heart' || p.id === 'lung_l' || p.id === 'lung_r') vital = true;
+      if (p.id === 'lung_l' || p.id === 'lung_r') lungHits++;
+      mult = Math.max(mult, p.mult || 1.2) + 0.15;
+      bleed += p.bleed || 2.0;
+      if (p.deathT) {
+        const dtVal = p.deathT * rnf(0.8, 1.2);
+        deathT = deathT > 0 ? Math.min(deathT, dtVal) : dtVal;
+      }
+    }
+  }
+
+  // 両肺貫通は極めて急速に絶命
+  if (lungHits >= 2) {
+    vital = true;
+    deathT = deathT > 0 ? Math.min(deathT, rnf(7.5, 11.5)) : rnf(7.5, 11.5);
+    bleed += 4.5;
+    mult += 0.45;
+  }
+
+  // ボス（インムライオン）は即死せず高倍率ダメージへ変換
+  if (sp.boss) {
+    if (instakill) { instakill = false; mult = Math.max(mult, 2.6); crit = true; }
+    deathT = 0;
+  }
+
+  // ラベル生成
+  let label = '筋肉・軟部組織命中';
+  if (deflected && hitParts.length === 1) {
+    label = `${hitParts[0].n}に阻止/跳弾！(口径不足)`;
+  } else if (hitParts.length > 0) {
+    const names = hitParts.slice(0, 3).map(h => `${h.n}(${h.status})`).join(' ▶ ');
+    const tag = instakill ? '【即死】' : vital ? '【致命傷】' : limp ? '【骨格破壊】' : '';
+    label = `${tag}${names}${exitedBody ? ' [貫通]' : ''}`;
+  }
+
+  return {
+    zone: instakill ? 'head' : vital ? 'vital' : limp ? 'leg' : deflected ? 'skull_deflect' : 'torso',
+    label,
+    mult: clamp(mult, 0.25, 3.4),
+    bleed: clamp(bleed, 0.3, 18),
+    instakill,
+    deathT,
+    limp,
+    cripple: limp,
+    deflect: deflected && !vital && !instakill,
+    crit: crit || instakill,
+    vital,
+    boneHits,
+    exited: exitedBody,
+    hitParts,
+    path,
+    dims: [L, Wd, H],
+    spId: e.sp,
+    spName: sp.n,
+    cal: b.cal || '',
+    dist: b.dist || 0,
+    flightT: b.t || 0,
+    driftPx: Math.hypot(b.driftX || 0, b.driftY || 0),
+    dropPx: b.dropZ || 0,
+    trail: b.trail ? b.trail.slice() : []
+  };
+}
+
+
+// ===== src/killcam.js =====
+// ===================== Sniper Ghost Warrior風 X線キルカム＆弾道解析 =====================
+
+const KC = {
+  active: false,
+  t: 0,
+  dur: 3.7,
+  phase1Dur: 1.22,
+  data: null,
+  killed: false,
+  shards: [],
+  revealed: new Set(),
+  flash: 0
+};
+
+function isKillCamActive() {
+  return KC.active;
+}
+
+function skipKillCam() {
+  if (!KC.active) return;
+  KC.active = false;
+  const ov = $('kcOverlay');
+  if (ov) ov.hidden = true;
+}
+
+function maybeTriggerKillCam(hz, killed) {
+  if (!G || !hz || !hz.path || !hz.path.length) return;
+  const mode = G.optKillCam || 'vital';
+  if (mode === 'off') return;
+  if (mode === 'vital') {
+    const important = killed || hz.instakill || hz.vital || hz.crit || hz.boneHits > 0 || hz.deflect;
+    if (!important) return;
+  }
+  startKillCam(hz, killed);
+}
+
+function startKillCam(hz, killed) {
+  KC.active = true;
+  KC.t = 0;
+  KC.data = hz;
+  KC.killed = killed;
+  KC.shards = [];
+  KC.revealed = new Set();
+  KC.flash = 0;
+
+  const ov = $('kcOverlay');
+  if (ov) ov.hidden = false;
+  // ポインターロック中なら一旦解除してスキップ操作をしやすくする
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
+}
+
+function spawnXrayBurst(cx, cy, isBone) {
+  const count = isBone ? 14 : 18;
+  for (let i = 0; i < count; i++) {
+    const a = R() * TAU;
+    const sp = rnf(25, isBone ? 115 : 90);
+    KC.shards.push({
+      x: cx, y: cy,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      sz: isBone ? rnf(2, 5.5) : rnf(2.5, 6),
+      col: isBone ? '#f4f0e2' : '#e82432',
+      life: rnf(0.5, 1.15), maxLife: 1.15,
+      rot: R() * TAU, vr: rnf(-6, 6), bone: isBone
+    });
+  }
+}
+
+function updateAndRenderKillCam(dt) {
+  if (!KC.active || !KC.data) return;
+  const cvK = $('kcCanvas');
+  if (!cvK) { skipKillCam(); return; }
+
+  const Wc = Math.min(920, Math.max(320, innerWidth - 28));
+  const Hc = Math.min(520, Math.max(240, innerHeight - 80));
+  if (cvK.width !== Wc || cvK.height !== Hc) {
+    cvK.width = Wc; cvK.height = Hc;
+  }
+  const ctx = cvK.getContext('2d');
+
+  KC.t += dt;
+  if (KC.flash > 0) KC.flash = Math.max(0, KC.flash - dt * 3.5);
+  for (let i = KC.shards.length - 1; i >= 0; i--) {
+    const s = KC.shards[i];
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    s.vy += 45 * dt;
+    s.rot += s.vr * dt;
+    s.life -= dt;
+    if (s.life <= 0) KC.shards.splice(i, 1);
+  }
+
+  if (KC.t >= KC.dur) {
+    skipKillCam();
+    return;
+  }
+
+  const hz = KC.data;
+  const distM = Math.max(1, Math.round((hz.dist || 0) * 0.45));
+  const driftCm = Math.round((hz.driftPx || 0) * 4.2);
+  const dropCm = Math.round((hz.dropPx || 0) * 4.2);
+  const flightMs = Math.round((hz.flightT || 0) * 1000);
+
+  if (KC.t < KC.phase1Dur) {
+    // ===================== PHASE 1: スローモーション弾道飛行解析 =====================
+    const p = clamp(KC.t / KC.phase1Dur, 0, 1);
+    ctx.fillStyle = '#0d0c0a';
+    ctx.fillRect(0, 0, Wc, Hc);
+
+    // 照準グリッド
+    ctx.strokeStyle = 'rgba(210,168,90,0.12)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < Wc; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, Hc); ctx.stroke(); }
+    for (let y = 0; y < Hc; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(Wc, y); ctx.stroke(); }
+
+    // タイトルバー
+    ctx.fillStyle = '#e6c278';
+    ctx.font = 'bold 16px "DotGothic16", monospace';
+    ctx.fillText(`BALLISTIC CAM // ${hz.cal}  ─  弾道飛翔解析`, 18, 28);
+    ctx.fillStyle = '#a89a84';
+    ctx.font = '13px "DotGothic16", monospace';
+    ctx.fillText(`距離 ${distM}m ｜ 飛翔時間 ${flightMs}ms ｜ 重力ドロップ ${dropCm}cm ｜ 横風ドリフト ${driftCm}cm`, 18, 50);
+
+    // 弾道プロファイル曲線（横視点）
+    const x0 = 56, x1 = Wc - 72;
+    const baseY = Hc * 0.56;
+    const arcH = Math.min(85, 18 + dropCm * 0.65);
+
+    // 照準基準線（破線）
+    ctx.strokeStyle = 'rgba(255,230,170,0.28)';
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(x0, baseY); ctx.lineTo(x1, baseY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 弾丸の飛翔放物線
+    ctx.strokeStyle = '#ffbe55';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    const steps = 40;
+    const maxStep = Math.max(1, Math.floor(steps * p));
+    let bx = x0, by = baseY;
+    for (let i = 0; i <= maxStep; i++) {
+      const t = i / steps;
+      const px = x0 + (x1 - x0) * t;
+      // ゼロイン仰角で僅かに上がってから重力ドロップ
+      const py = baseY - Math.sin(t * Math.PI) * arcH * 0.45 + (t * t) * arcH * 0.55;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      bx = px; by = py;
+    }
+    ctx.stroke();
+
+    // 衝撃波コーン＆回転する真鍮弾丸
+    ctx.strokeStyle = 'rgba(255,240,190,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bx + 10, by);
+    ctx.lineTo(bx - 36, by - 18);
+    ctx.moveTo(bx + 10, by);
+    ctx.lineTo(bx - 36, by + 18);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f2c864';
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 11, 4.2, 0.05, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#fff5cc';
+    ctx.beginPath();
+    ctx.ellipse(bx + 5, by, 4, 2, 0.05, 0, TAU);
+    ctx.fill();
+
+    // 右端ターゲットシルエットアイコン
+    ctx.strokeStyle = 'rgba(255,95,75,0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x1 + 8, baseY + arcH * 0.1, 18, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = '#ff6854';
+    ctx.font = '12px "DotGothic16", monospace';
+    ctx.fillText(hz.spName, x1 - 36, baseY + arcH * 0.1 + 34);
+
+    // 右上インセット：上面からの横風ドリフト図
+    const iw = 170, ih = 96, ix = Wc - iw - 18, iy = 64;
+    ctx.fillStyle = 'rgba(18,22,28,0.88)';
+    ctx.fillRect(ix, iy, iw, ih);
+    ctx.strokeStyle = '#6c7a88';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ix, iy, iw, ih);
+    ctx.fillStyle = '#9ed4ff';
+    ctx.font = '11px "DotGothic16", monospace';
+    ctx.fillText(`横風ドリフト (${driftCm}cm)`, ix + 8, iy + 16);
+    const wy0 = iy + ih * 0.58;
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(ix + 14, wy0); ctx.lineTo(ix + iw - 14, wy0); ctx.stroke();
+    ctx.setLineDash([]);
+    const driftVis = clamp(driftCm * 0.85, -24, 24);
+    ctx.strokeStyle = '#7ad4ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ix + 14, wy0);
+    ctx.quadraticCurveTo(ix + iw * 0.5, wy0 + driftVis * 0.3, ix + 14 + (iw - 28) * p, wy0 + driftVis * p * p);
+    ctx.stroke();
+  } else {
+    // ===================== PHASE 2: X線 解剖学的 骨・臓器破壊ビュー =====================
+    const p = clamp((KC.t - KC.phase1Dur) / (KC.dur - KC.phase1Dur - 0.55), 0, 1);
+
+    // X線透視ダークコバルト背景
+    const bg = ctx.createRadialGradient(Wc * 0.42, Hc * 0.52, 20, Wc * 0.42, Hc * 0.52, Wc * 0.65);
+    bg.addColorStop(0, '#102432');
+    bg.addColorStop(1, '#040a10');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, Wc, Hc);
+
+    // X線スキャンライン
+    ctx.fillStyle = 'rgba(110,220,255,0.035)';
+    for (let y = 0; y < Hc; y += 4) ctx.fillRect(0, y, Wc, 1);
+
+    // メイン側面X線キャンバス領域
+    const mainW = Wc * 0.66;
+    const cx = mainW * 0.52;
+    const cy = Hc * 0.54;
+    const [L, Wd, H] = hz.dims || [18, 10, 14];
+    const scale = Math.min((mainW * 0.72) / L, (Hc * 0.64) / H);
+
+    // 変換: (u, h) -> 側面スクリーン座標 (u=+0.5 が右=頭部)
+    const toSide = (u, h) => [
+      cx + u * L * scale,
+      cy + (0.5 - h) * H * scale
+    ];
+
+    // 1) 動物の半透明X線体躯シルエット
+    ctx.save();
+    ctx.fillStyle = 'rgba(72,155,195,0.18)';
+    ctx.strokeStyle = 'rgba(120,215,255,0.45)';
+    ctx.lineWidth = 2;
+    const drawRoundedBox = (u0, u1, h0, h1) => {
+      const [xA, yB] = toSide(u0, h0);
+      const [xB, yA] = toSide(u1, h1);
+      ctx.beginPath();
+      ctx.roundRect(xA, yA, xB - xA, yB - yA, 10);
+      ctx.fill();
+      ctx.stroke();
+    };
+    // 胴体・首頭・前脚・後脚
+    drawRoundedBox(-0.44, 0.25, 0.34, 0.76);
+    drawRoundedBox(0.18, 0.52, 0.56, 0.94);
+    drawRoundedBox(0.06, 0.24, 0.02, 0.40);
+    drawRoundedBox(-0.36, -0.16, 0.02, 0.42);
+    ctx.restore();
+
+    // 2) 全骨格・臓器を描画（骨＝白発光、臓器＝カラー透視）
+    const hitIds = new Set(hz.hitParts.map(h => h.id));
+    // 先に骨格を描画
+    for (const part of ANAT_PARTS) {
+      if (part.kind !== 'bone') continue;
+      const [px, py] = toSide(part.u, part.h);
+      const rx = Math.max(4, part.ru * L * scale);
+      const ry = Math.max(3, part.rh * H * scale);
+      const wasHit = KC.revealed.has(part.id);
+      ctx.save();
+      ctx.fillStyle = wasHit ? '#ffef9a' : 'rgba(232,240,245,0.42)';
+      ctx.strokeStyle = wasHit ? '#ff5040' : 'rgba(240,250,255,0.75)';
+      ctx.lineWidth = wasHit ? 2.5 : 1.2;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rx, ry, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      if (wasHit) {
+        // 骨折・粉砕の亀裂ライン
+        ctx.strokeStyle = '#ff2a2a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(px - rx * 0.7, py - ry * 0.4);
+        ctx.lineTo(px + rx * 0.1, py + ry * 0.1);
+        ctx.lineTo(px + rx * 0.7, py - ry * 0.2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // 次に臓器を描画（心臓は拍動！）
+    const pulse = 1 + Math.sin(KC.t * 14) * 0.08;
+    for (const part of ANAT_PARTS) {
+      if (part.kind !== 'organ') continue;
+      const [px, py] = toSide(part.u, part.h);
+      const scP = part.id === 'heart' ? pulse : 1;
+      const rx = Math.max(4, part.ru * L * scale * scP);
+      const ry = Math.max(3, part.rh * H * scale * scP);
+      const wasHit = KC.revealed.has(part.id);
+      ctx.save();
+      ctx.globalAlpha = wasHit ? 0.96 : 0.62;
+      ctx.fillStyle = part.col;
+      ctx.strokeStyle = wasHit ? '#ffffff' : 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = wasHit ? 2.6 : 1.2;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rx, ry, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3) 弾丸の体内貫通パスをスローモーション再生
+    const path = hz.path;
+    const idxF = p * (path.length - 1);
+    const maxI = Math.min(path.length - 1, Math.floor(idxF));
+
+    if (path.length >= 2) {
+      ctx.strokeStyle = 'rgba(255,80,50,0.85)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= maxI; i++) {
+        const [px, py] = toSide(path[i].u, path[i].h);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // 現在の弾頭位置
+      const cur = path[maxI];
+      const [bx, by] = toSide(cur.u, cur.h);
+
+      // 通過した部位の破壊イベント発火（骨片・血しぶき！）
+      for (const hp of hz.hitParts) {
+        if (KC.revealed.has(hp.id)) continue;
+        const [hpx, hpy] = toSide(hp.u, hp.h);
+        if (Math.hypot(bx - hpx, by - hpy) < 28 || p > 0.88) {
+          KC.revealed.add(hp.id);
+          KC.flash = 0.45;
+          spawnXrayBurst(hpx, hpy, hp.kind === 'bone');
+        }
+      }
+
+      // 輝く弾頭
+      ctx.fillStyle = '#ffe88a';
+      ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(bx, by, 2.5, 0, TAU); ctx.fill();
+    }
+
+    // 骨片・出血パーティクル描画
+    for (const s of KC.shards) {
+      ctx.save();
+      ctx.globalAlpha = clamp(s.life / s.maxLife, 0, 1);
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = s.col;
+      if (s.bone) ctx.fillRect(-s.sz / 2, -s.sz / 3, s.sz, s.sz * 0.6);
+      else { ctx.beginPath(); ctx.arc(0, 0, s.sz * 0.5, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+
+    // 左下インセット：上面X線ビュー（左右方向の貫通角度）
+    const tw = 152, th = 78, tx = 16, ty = Hc - th - 46;
+    ctx.fillStyle = 'rgba(4,14,22,0.86)';
+    ctx.fillRect(tx, ty, tw, th);
+    ctx.strokeStyle = 'rgba(110,210,255,0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tx, ty, tw, th);
+    ctx.fillStyle = '#8ad8f8';
+    ctx.font = '10px "DotGothic16", monospace';
+    ctx.fillText('上面X線 (前後×左右)', tx + 6, ty + 13);
+    const tcx = tx + tw * 0.5, tcy = ty + th * 0.56;
+    ctx.fillStyle = 'rgba(72,155,195,0.24)';
+    ctx.beginPath();
+    ctx.ellipse(tcx, tcy, tw * 0.36, th * 0.28, 0, 0, TAU);
+    ctx.fill();
+    if (path.length >= 2) {
+      ctx.strokeStyle = '#ff6448';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= maxI; i++) {
+        const px = tcx + path[i].u * tw * 0.72;
+        const py = tcy + path[i].v * th * 0.56;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // 右側：解剖学的ダメージレポートパネル
+    const rx0 = Math.round(mainW + 8);
+    const rw = Wc - rx0 - 14;
+    ctx.fillStyle = 'rgba(8,14,20,0.86)';
+    ctx.fillRect(rx0, 16, rw, Hc - 64);
+    ctx.strokeStyle = 'rgba(130,200,235,0.4)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(rx0, 16, rw, Hc - 64);
+
+    ctx.fillStyle = '#8ee4ff';
+    ctx.font = 'bold 14px "DotGothic16", monospace';
+    ctx.fillText(`X-RAY // ${hz.spName}`, rx0 + 10, 38);
+    ctx.fillStyle = '#c8c0a8';
+    ctx.font = '12px "DotGothic16", monospace';
+    ctx.fillText(`${hz.cal} ｜ ${distM}m`, rx0 + 10, 56);
+    ctx.fillText(`風ドリフト ${driftCm}cm / 落下 ${dropCm}cm`, rx0 + 10, 73);
+    ctx.fillText(hz.exited ? '貫通状態：体内完全貫通 (射出口あり)' : hz.deflect ? '貫通状態：硬骨により阻止/跳弾' : '貫通状態：体内残弾', rx0 + 10, 90);
+
+    ctx.fillStyle = '#e8c474';
+    ctx.fillText('─── 損傷部位リスト ───', rx0 + 10, 114);
+    let ly = 136;
+    if (hz.hitParts.length === 0) {
+      ctx.fillStyle = '#a8b8c0';
+      ctx.fillText('・筋肉・軟部組織のみ', rx0 + 10, ly);
+    } else {
+      for (const hp of hz.hitParts) {
+        const rev = KC.revealed.has(hp.id);
+        ctx.fillStyle = rev ? (hp.kind === 'bone' ? '#fff0a8' : '#ff8a96') : 'rgba(160,180,195,0.35)';
+        ctx.fillText(`■ ${hp.n}：${hp.status}`, rx0 + 10, ly);
+        ly += 20;
+        if (ly > Hc - 80) break;
+      }
+    }
+
+    // 画面インパクトフラッシュ
+    if (KC.flash > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${KC.flash * 0.32})`;
+      ctx.fillRect(0, 0, Wc, Hc);
+    }
+  }
+
+  // 下部バナー（結果サマリー＋スキップ案内）
+  ctx.fillStyle = 'rgba(10,8,6,0.9)';
+  ctx.fillRect(0, Hc - 38, Wc, 38);
+  const verdict = hz.instakill
+    ? '【一撃必殺】中枢神経破壊'
+    : KC.killed
+      ? '【討伐完了】致命的損傷'
+      : hz.vital
+        ? '【致命傷】バイタル臓器損傷（失血追跡）'
+        : hz.limp
+          ? '【骨格粉砕】脚部・骨盤損傷（移動力低下）'
+          : hz.deflect
+            ? '【跳弾】厚い頭骨に弾かれた！'
+            : '【命中】体内貫通記録';
+  ctx.fillStyle = hz.instakill || KC.killed ? '#ff6a54' : hz.vital ? '#ffbe55' : '#b8d8e8';
+  ctx.font = 'bold 14px "DotGothic16", monospace';
+  ctx.fillText(verdict, 16, Hc - 14);
+  ctx.fillStyle = '#9a9284';
+  ctx.font = '12px "DotGothic16", monospace';
+  ctx.fillText('[クリック / Space / Esc でスキップ]', Wc - 228, Hc - 14);
+}
+
+
 // ===== src/combat.js =====
-// ===================== 本格的銃器ハンドリング＆命中部位判定 =====================
+// ===================== 本格的銃器ハンドリング・風弾道・骨/臓器破壊 =====================
+
+const BULLET_GRAV = 55; // 重力加速度 (px/s^2)
 
 function curWeapon() {
   const id = P.weapons[P.wIdx] || 'lee';
@@ -1861,12 +2839,12 @@ function gunbearerReloadMult() {
 
 // 呼吸・移動・疲労・しゃがみ・息止めによる照準ブレ計算
 function calcSway(now) {
-  const moving = P.e.moving ? 1.8 : 1.0;
-  const crouch = P.crouch ? 0.52 : 1.0;
-  const fatigue = 1 + (1 - P.stamina / 100) * 1.1;
-  const breath = P.holdBreath ? 0.14 : 1.0;
-  const ads = P.ads ? 0.55 : 1.0;
-  const amp = 0.016 * moving * crouch * fatigue * breath * ads;
+  const moving = P.e.moving ? 1.85 : 1.0;
+  const crouch = P.crouch ? 0.50 : 1.0;
+  const fatigue = 1 + (1 - P.stamina / 100) * 1.15;
+  const breath = P.holdBreath ? 0.12 : 1.0;
+  const ads = P.ads ? 0.52 : 1.0;
+  const amp = 0.015 * moving * crouch * fatigue * breath * ads;
   return {
     x: Math.sin(now * 1.7) * amp + Math.sin(now * 3.9) * amp * 0.35,
     y: Math.cos(now * 1.25) * amp * 0.9,
@@ -1892,8 +2870,8 @@ function cockBolt() {
   P.cockT = w.cockT;
   st.needCock = false;
   sfx('bolt');
+  if (typeof emitSound === 'function') emitSound(P.e.x, P.e.y, 38, 'bolt', true);
   if (typeof FPR !== 'undefined') FPR.cy = 1;
-  // 薬莢排出
   const a = P.e.face + Math.PI / 2 + rnf(-0.3, 0.3);
   W.cas.push({
     x: P.e.x + Math.cos(a) * 5, y: P.e.y + Math.sin(a) * 5,
@@ -1916,6 +2894,7 @@ function startReload() {
   P.relT = w.rel * gunbearerReloadMult();
   P.relMax = P.relT;
   sfx('reload');
+  if (typeof emitSound === 'function') emitSound(P.e.x, P.e.y, 46, 'reload', true);
   if (w.type === 'double') {
     for (let i = 0; i < w.mag - st.mag; i++) {
       W.cas.push({
@@ -1949,6 +2928,25 @@ function switchWeapon(idx) {
   toast(`武器切替：${w.n} (${w.cal})`);
 }
 
+// トップダウン射撃時：照準線上の最寄り動物のバイタル高さを取得（常時ヘッドショット不具合を修正）
+function findTopDownAimHeight(ax, ay, aimAngle, maxRange) {
+  const cd = Math.cos(aimAngle), sd = Math.sin(aimAngle);
+  let best = null, bestDist = maxRange;
+  for (const e of W.ents) {
+    if (e.hp <= 0) continue;
+    const dx = e.x - ax, dy = e.y - ay;
+    const proj = dx * cd + dy * sd;
+    if (proj < 10 || proj > bestDist) continue;
+    const perp = Math.abs(dx * -sd + dy * cd);
+    const sp = SPECIES[e.sp];
+    if (perp < sp.hr + 28) {
+      bestDist = proj;
+      best = { e, dist: proj, z: getElev(W, e.x, e.y) + sp.hgt * 0.56 };
+    }
+  }
+  return best;
+}
+
 function firePlayerGun(aimAngle, aimPitch = 0) {
   if (!P || P.down || P.fireCd > 0 || P.relT > 0 || P.cockT > 0) return;
   const w = curWeapon(), st = curGunState();
@@ -1976,30 +2974,51 @@ function firePlayerGun(aimAngle, aimPitch = 0) {
   const sway = calcSway(now);
   const baseSpread = P.ads ? w.adsSpread : w.spread;
   const movePen = P.e.moving ? 1.65 : 1.0;
-  const spread = baseSpread * movePen * (P.holdBreath ? 0.55 : 1.0);
+  const spread = baseSpread * movePen * (P.holdBreath ? 0.52 : 1.0);
 
   const eyeZ = getElev(W, P.e.x, P.e.y) + (P.inVehicle ? 11 : P.crouch ? 5.5 : 9.2);
   const totalPellets = w.pel * shots;
 
+  // ゼロイン仰角補正（標準ゼロイン距離 zeroDist で照準と一致する）
+  const zeroT = (w.zeroDist || 220) / w.spd;
+  const zeroVz = 0.5 * BULLET_GRAV * zeroT;
+
+  const tdAim = !FPV ? findTopDownAimHeight(P.e.x, P.e.y, aimAngle, w.range) : null;
+
   for (let i = 0; i < totalPellets; i++) {
     const a = aimAngle + sway.x + (R() - 0.5) * spread * 2;
-    const p = aimPitch + sway.y + (R() - 0.5) * spread * 0.8;
-    const vz = Math.tan(p) * w.spd;
+    let vz;
+    if (FPV) {
+      const p = aimPitch + sway.y + (R() - 0.5) * spread * 0.9;
+      vz = Math.tan(p) * w.spd + zeroVz;
+    } else if (tdAim) {
+      const tF = tdAim.dist / w.spd;
+      const aimZ = tdAim.z + (R() - 0.5) * (P.ads ? 3.5 : 6.2);
+      vz = (aimZ - eyeZ) / Math.max(0.02, tF) + 0.5 * BULLET_GRAV * tF;
+    } else {
+      vz = zeroVz + (R() - 0.5) * spread * w.spd * 0.5;
+    }
+
+    const sx = P.e.x + Math.cos(a) * 8;
+    const sy = P.e.y + Math.sin(a) * 8;
     W.bul.push({
       owner: 'p',
-      x: P.e.x + Math.cos(a) * 8,
-      y: P.e.y + Math.sin(a) * 8,
-      z: eyeZ,
+      x: sx, y: sy, z: eyeZ,
+      sx, sy, sz: eyeZ,
       vx: Math.cos(a) * w.spd,
       vy: Math.sin(a) * w.spd,
       vz,
       dmg: w.dmg,
       pen: w.pen * (fireBoth ? 1.15 : 1.0),
       stop: w.stop * (fireBoth ? 1.35 : 1.0),
+      windDrag: w.windDrag || 0.45,
       dist: 0,
       maxDist: w.range,
       cal: w.cal,
-      wId: w.id
+      wId: w.id,
+      t: 0,
+      driftX: 0, driftY: 0, dropZ: 0,
+      trail: [{ x: sx, y: sy, z: eyeZ, t: 0 }]
     });
   }
 
@@ -2009,61 +3028,26 @@ function firePlayerGun(aimAngle, aimPitch = 0) {
   if (typeof fpApplyRecoil === 'function') fpApplyRecoil(rec);
   sfx('shot', w, fireBoth);
 
-  // 硝煙パーティクル
-  for (let i = 0; i < (fireBoth ? 12 : 6); i++) {
+  // 硝煙パーティクル（風下へ流れる）
+  for (let i = 0; i < (fireBoth ? 14 : 7); i++) {
     const sa = aimAngle + rnf(-0.45, 0.45);
     const sp = rnf(12, 36);
     W.fx.push({
       x: P.e.x + Math.cos(aimAngle) * 10,
       y: P.e.y + Math.sin(aimAngle) * 10,
       z: eyeZ,
-      vx: Math.cos(sa) * sp, vy: Math.sin(sa) * sp, vz: rnf(6, 14),
-      life: rnf(0.6, 1.3), maxLife: 1.3, col: '#dcd4c6', smoke: true
+      vx: Math.cos(sa) * sp + (W.windVx || 0) * 0.7,
+      vy: Math.sin(sa) * sp + (W.windVy || 0) * 0.7,
+      vz: rnf(6, 14),
+      life: rnf(0.6, 1.4), maxLife: 1.4, col: '#dcd4c6', smoke: true
     });
   }
 
-  // 銃声で周囲の野生動物へ音響刺激を伝播
-  if (W.mode === 'safari') alertAnimalsByNoise(P.e.x, P.e.y, w.noise * (fireBoth ? 1.25 : 1));
-}
-
-// ===================== 解剖学的 命中部位判定（Anatomical Hit-Zone） =====================
-function resolveHitZone(e, b) {
-  const sp = SPECIES[e.sp];
-  const gElev = getElev(W, e.x, e.y);
-  const relH = clamp((b.z - gElev) / Math.max(6, sp.hgt), 0, 1.25);
-
-  // 射撃方向と動物の向きのなす角（0=背後, PI=正面, PI/2=真横ブロードサイド）
-  const shotAng = Math.atan2(b.vy, b.vx);
-  const aspect = Math.abs(angDiff(shotAng, e.face)); // 0..PI
-  const isFront = aspect > 2.25;
-  const isBroadside = aspect > 0.7 && aspect < 2.4;
-
-  // 命中位置の水平オフセット（頭部側か胴体か）
-  const dx = b.x - e.x, dy = b.y - e.y;
-  const fwdProj = dx * Math.cos(e.face) + dy * Math.sin(e.face);
-
-  // 1) 脚部判定（下30%）
-  if (relH < 0.30) {
-    return { zone: 'leg', label: '脚部命中 (移動低下)', mult: 0.55, bleed: 0.8, cripple: true, deflect: false };
+  // 銃声で周囲の野生動物へ風向き考慮の音響刺激を伝播
+  if (W.mode === 'safari') {
+    if (typeof emitSound === 'function') emitSound(P.e.x, P.e.y, w.noise * (fireBoth ? 1.25 : 1), 'shot', true);
+    else alertAnimalsByNoise(P.e.x, P.e.y, w.noise * (fireBoth ? 1.25 : 1));
   }
-  // 2) 頭部・脳判定（上部 or 正面高め）
-  const headHit = (relH >= 0.74 && (fwdProj > 0 || isFront)) || (FPV && relH >= 0.78);
-  if (headHit) {
-    // 厚い頭骨（ゾウ・サイ・スイギュウ・インムライオン）に対する低口径の跳弾判定
-    if (b.pen < sp.skull * 0.75) {
-      return { zone: 'skull_deflect', label: '頭骨に跳弾！ (口径不足)', mult: 0.25, bleed: 0.2, cripple: false, deflect: true };
-    }
-    return { zone: 'head', label: '頭部・脳貫通！(致命傷)', mult: 2.35, bleed: 3.5, cripple: false, deflect: false, crit: true };
-  }
-  // 3) 心臓・肺（バイタル）判定（真横ブロードサイド中段 or 高精度ADS狙撃）
-  if (relH >= 0.42 && relH <= 0.74 && (isBroadside || (b.owner === 'p' && P.ads && R() < 0.42))) {
-    const lungPen = b.pen >= sp.skull * 0.55;
-    if (lungPen) {
-      return { zone: 'vital', label: '心臓・肺貫通！(重度出血)', mult: 1.75, bleed: 5.2, cripple: false, deflect: false, vital: true };
-    }
-  }
-  // 4) 胴体・腹部
-  return { zone: 'torso', label: '胴体命中', mult: 1.0, bleed: 1.6, cripple: false, deflect: false };
 }
 
 function pushHitFeedback(spName, hit, dmg) {
@@ -2071,104 +3055,153 @@ function pushHitFeedback(spName, hit, dmg) {
   if (!box) return;
   const d = document.createElement('div');
   d.className = 'hfit' + (hit.crit ? ' crit' : hit.vital ? ' vital' : '');
-  d.textContent = `${spName} ▶ ${hit.label} (-${Math.round(dmg)})`;
+  const distM = Math.round((hit.dist || 0) * 0.45);
+  d.textContent = `${spName} (${distM}m) ▶ ${hit.label} (-${Math.round(dmg)})`;
   box.appendChild(d);
-  setTimeout(() => d.remove(), 3300);
+  setTimeout(() => d.remove(), 4200);
 }
 
-// 弾丸の物理更新（重力ドロップ＋地形衝突＋部位命中判定）
+// 弾丸のサブステップ物理更新（重力ドロップ＋横風ドリフト＋地形衝突＋3D骨/臓器貫通判定）
 function updateBullets(dt) {
+  const wvx = (W && W.windVx) || 0;
+  const wvy = (W && W.windVy) || 0;
+
   for (let i = W.bul.length - 1; i >= 0; i--) {
     const b = W.bul[i];
-    const step = hyp(b.vx, b.vy) * dt;
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
-    b.vz -= 26 * dt; // 弾道ドロップ（重力）
-    b.z += b.vz * dt;
-    b.dist += step;
+    const spd2d = hyp(b.vx, b.vy);
+    const totalMove = spd2d * dt;
+    const subSteps = Math.max(1, Math.min(28, Math.ceil(totalMove / 3.8)));
+    const sdt = dt / subSteps;
 
-    if (b.dist > b.maxDist || b.x < 8 || b.y < 8 || b.x >= W.mwp - 8 || b.y >= W.mhp - 8) {
-      W.bul.splice(i, 1);
-      continue;
-    }
-    // 地面の起伏に命中（着弾土煙）
-    const gElev = getElev(W, b.x, b.y);
-    if (b.z <= gElev + 0.5) {
-      for (let k = 0; k < 4; k++) {
-        W.fx.push({ x: b.x, y: b.y, z: gElev + 1, vx: rnf(-18, 18), vy: rnf(-18, 18), vz: rnf(10, 25), life: 0.35, col: '#b89464' });
+    let remove = false;
+    for (let s = 0; s < subSteps; s++) {
+      // 風による弾道ドリフト（飛翔時間に応じて累積！）
+      const windFactor = (b.windDrag || 0.45) * 0.58;
+      const dWx = wvx * windFactor * sdt;
+      const dWy = wvy * windFactor * sdt;
+      b.x += b.vx * sdt + dWx;
+      b.y += b.vy * sdt + dWy;
+      b.driftX = (b.driftX || 0) + dWx;
+      b.driftY = (b.driftY || 0) + dWy;
+
+      // 重力ドロップ
+      b.vz -= BULLET_GRAV * sdt;
+      b.z += b.vz * sdt;
+      b.dropZ = (b.dropZ || 0) + 0.5 * BULLET_GRAV * sdt * (b.t * 2 + sdt);
+      b.t = (b.t || 0) + sdt;
+      b.dist += spd2d * sdt;
+
+      if (b.trail && (s === subSteps - 1) && b.trail.length < 48) {
+        b.trail.push({ x: b.x, y: b.y, z: b.z, t: b.t });
       }
-      W.bul.splice(i, 1);
-      continue;
-    }
 
-    // 野生動物との当たり判定
-    let hitDone = false;
-    for (const e of W.ents) {
-      if (e.hp <= 0) continue;
-      const sp = SPECIES[e.sp];
-      const rad = sp.hr + 2.5;
-      if (hyp(b.x - e.x, b.y - e.y) < rad) {
-        const eElev = getElev(W, e.x, e.y);
-        if (b.z >= eElev - 2 && b.z <= eElev + sp.hgt + 5) {
-          const falloff = clamp(1 - (b.dist / b.maxDist) * 0.35, 0.5, 1);
-          const hz = resolveHitZone(e, b);
-          const finalDmg = Math.max(1, b.dmg * hz.mult * falloff);
-          damageAnimal(e, finalDmg, b, hz);
-          hitDone = true;
-          break;
+      if (b.dist > b.maxDist || b.x < 8 || b.y < 8 || b.x >= W.mwp - 8 || b.y >= W.mhp - 8) {
+        remove = true;
+        break;
+      }
+
+      // 地面の起伏に命中（着弾土煙）
+      const gElev = getElev(W, b.x, b.y);
+      if (b.z <= gElev + 0.5) {
+        for (let k = 0; k < 5; k++) {
+          W.fx.push({ x: b.x, y: b.y, z: gElev + 1, vx: rnf(-20, 20), vy: rnf(-20, 20), vz: rnf(10, 26), life: 0.38, col: '#b89464' });
         }
+        remove = true;
+        break;
       }
+
+      // 野生動物との当たり判定（向き付きバウンディングボックス広域チェック → 解剖学的レイマーチ）
+      let hitDone = false;
+      for (const e of W.ents) {
+        if (e.hp <= 0) continue;
+        const sp = SPECIES[e.sp];
+        const dims = typeof getSpeciesDims === 'function' ? getSpeciesDims(e.sp) : [18, 10, sp.hgt];
+        const broadR = Math.max(dims[0], dims[1]) * 0.62 + 2.5;
+        const dx = b.x - e.x, dy = b.y - e.y;
+        if (dx * dx + dy * dy > broadR * broadR) continue;
+        const eElev = getElev(W, e.x, e.y);
+        if (b.z < eElev - 1 || b.z > eElev + dims[2] + 3) continue;
+
+        // 向き付きボックス詳細チェック
+        const cf = Math.cos(e.face), sf = Math.sin(e.face);
+        const lu = dx * cf + dy * sf;
+        const lv = dx * -sf + dy * cf;
+        if (Math.abs(lu) > dims[0] * 0.56 || Math.abs(lv) > dims[1] * 0.58) continue;
+
+        const falloff = clamp(1 - (b.dist / b.maxDist) * 0.35, 0.52, 1);
+        const hz = typeof simulateAnatomicalHit === 'function'
+          ? simulateAnatomicalHit(e, b, b.x, b.y, b.z, falloff)
+          : { zone: 'torso', label: '胴体命中', mult: 1, bleed: 1.5 };
+        const finalDmg = hz.instakill ? Math.max(e.hp + 10, b.dmg * hz.mult) : Math.max(1, b.dmg * hz.mult * falloff);
+        damageAnimal(e, finalDmg, b, hz);
+        hitDone = true;
+        break;
+      }
+      if (hitDone) { remove = true; break; }
     }
-    if (hitDone) {
-      W.bul.splice(i, 1);
-    }
+
+    if (remove) W.bul.splice(i, 1);
   }
 }
 
 function damageAnimal(e, dmg, b, hz) {
   const sp = SPECIES[e.sp];
   e.hp -= dmg;
-  e.flash = 0.14;
-  e.bleed = Math.min(18, (e.bleed || 0) + (hz ? hz.bleed : 1));
-  if (hz && hz.cripple) e.crippled = Math.max(e.crippled || 0, 12);
+  e.flash = 0.16;
+  e.revealT = Math.max(e.revealT || 0, 8.0);
+  e.bleed = Math.min(20, (e.bleed || 0) + (hz ? hz.bleed : 1));
 
-  // ストッピングパワーによる怯み（突進阻止！）
+  if (hz && hz.limp) {
+    e.limp = true;
+    e.crippled = Math.max(e.crippled || 0, 16);
+  }
+  if (hz && hz.deathT > 0 && !sp.boss) {
+    e.deathT = e.deathT > 0 ? Math.min(e.deathT, hz.deathT) : hz.deathT;
+  }
+
+  // ストッピングパワーによる怯み（草食獣は棒立ちにせず即パニック逃走させる！大型・猛獣の突進阻止に適用）
   const stopVal = (b && b.stop) || 0.5;
-  if (stopVal >= (sp.boss ? 1.8 : 1.0) && R() < 0.65) {
-    e.stagger = Math.max(e.stagger || 0, sp.boss ? 0.65 : 0.85);
+  if (sp.diet !== 'herb' && stopVal >= (sp.boss ? 1.7 : 1.0) && R() < 0.65) {
+    e.stagger = Math.max(e.stagger || 0, sp.boss ? 0.55 : 0.65);
     e.chargePrep = 0;
     e.charging = 0;
   }
 
   // 出血エフェクト＆血痕
   const ba = b ? Math.atan2(b.vy, b.vx) : R() * TAU;
-  for (let i = 0; i < (hz && hz.crit ? 12 : 6); i++) {
-    const a = ba + rnf(-0.6, 0.6), s = rnf(16, 48);
-    W.fx.push({ x: e.x, y: e.y, z: getElev(W, e.x, e.y) + 6, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnf(8, 22), life: 0.4, col: '#9e1418' });
+  for (let i = 0; i < (hz && (hz.crit || hz.vital) ? 14 : 7); i++) {
+    const a = ba + rnf(-0.6, 0.6), s = rnf(16, 52);
+    W.fx.push({ x: e.x, y: e.y, z: getElev(W, e.x, e.y) + 6, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnf(8, 22), life: 0.45, col: '#9e1418' });
   }
-  W.blood.push({ x: e.x + rnf(-3, 3), y: e.y + rnf(-3, 3), r: rnf(1.4, 3.0) });
-  if (W.blood.length > 260) W.blood.shift();
+  W.blood.push({ x: e.x + rnf(-3, 3), y: e.y + rnf(-3, 3), r: rnf(1.6, 3.2) });
+  if (W.blood.length > 320) W.blood.shift();
+
+  const killed = e.hp <= 0;
 
   if (b && b.owner === 'p' && hz) {
     pushHitFeedback(sp.n, hz, dmg);
     if (hz.deflect) sfx('deflect');
     else if (hz.crit || hz.vital) sfx('crit');
     else sfx('hit');
+
+    // X線キルカム起動判定（致命傷・即死・骨格破壊・討伐時）
+    if (typeof maybeTriggerKillCam === 'function' && hz.path && hz.path.length) {
+      maybeTriggerKillCam(hz, killed);
+    }
   } else {
     sfx('hit');
   }
 
-  // 被弾による生態反応（草食は逃走、大型獣・捕食者は反撃・突進）
-  if (e.hp > 0) {
+  // 被弾による生態反応（草食は即パニック暴走＋群れ伝播、猛獣は反撃）
+  if (!killed) {
     if (sp.diet === 'herb') {
-      e.state = 'flee';
-      e.fleeT = 14;
+      e.state = 'panic';
+      e.panicT = Math.max(e.panicT || 0, rnf(6, 10));
+      e.fleeT = Math.max(e.fleeT || 0, rnf(16, 24));
       e.alert = 1;
-      // 群れ全体へ警戒伝播
-      for (const o of W.ents) {
-        if (o !== e && o.hp > 0 && o.herdId === e.herdId && hyp(o.x - e.x, o.y - e.y) < 120) {
-          o.state = 'flee'; o.fleeT = 12; o.alert = 1;
-        }
+      e.jinkT = 0; // 即座に逃走方向を再計算
+      if (typeof propagateHerdReaction === 'function') {
+        propagateHerdReaction(e, 'panic', P.e.x, P.e.y, 260);
       }
     } else {
       e.state = 'aggro';
@@ -2181,6 +3214,8 @@ function damageAnimal(e, dmg, b, hz) {
 }
 
 function killAnimal(e) {
+  if (e.hp <= 0 && e._killed) return;
+  e._killed = true;
   e.hp = 0;
   const sp = SPECIES[e.sp];
   sfx('death');
@@ -2204,6 +3239,7 @@ function doMelee() {
   if (!P || P.down || P.meleeCd > 0 || P.inVehicle) return;
   P.meleeCd = 0.55;
   sfx('melee');
+  if (typeof emitSound === 'function') emitSound(P.e.x, P.e.y, 54, 'melee', true);
   if (typeof FPR !== 'undefined') FPR.sw = 1;
   for (const e of W.ents) {
     if (e.hp <= 0) continue;
@@ -2219,12 +3255,13 @@ function doMelee() {
 function doDodge(mx, my) {
   if (!P || P.down || P.dodgeCd > 0 || P.inVehicle || P.stamina < 24) return;
   P.stamina -= 24;
-  P.dodgeT = 0.32;
+  P.dodgeT = 0.34;
   P.dodgeCd = 0.95;
   const a = (mx || my) ? Math.atan2(my, mx) : P.e.face;
-  P.dodgeVx = Math.cos(a) * 165;
-  P.dodgeVy = Math.sin(a) * 165;
+  P.dodgeVx = Math.cos(a) * 170;
+  P.dodgeVy = Math.sin(a) * 170;
   sfx('melee');
+  if (typeof emitSound === 'function') emitSound(P.e.x, P.e.y, 52, 'step', true);
   ftxt(P.e.x, P.e.y, '回避！', '#b8e8ff');
 }
 
@@ -2258,12 +3295,14 @@ function throwFlare() {
   const fy = clamp(P.e.y + Math.sin(P.e.face) * 58, 24, W.mhp - 24);
   W.flares.push({ x: fx, y: fy, life: 22 });
   sfx('flare');
+  if (typeof emitSound === 'function') emitSound(fx, fy, 180, 'flare', true);
   toast('照明弾を投擲！周囲を照らし猛獣を威嚇');
-  // 周囲の通常猛獣を少し怯ませる
   for (const e of W.ents) {
-    if (e.hp > 0 && !SPECIES[e.sp].boss && hyp(e.x - fx, e.y - fy) < 95) {
-      e.stagger = Math.max(e.stagger || 0, 1.4);
-      if (e.sp === 'hyena' || e.sp === 'leopard') { e.state = 'flee'; e.fleeT = 8; }
+    if (e.hp > 0 && !SPECIES[e.sp].boss && hyp(e.x - fx, e.y - fy) < 110) {
+      e.stagger = Math.max(e.stagger || 0, 1.1);
+      if (e.sp === 'hyena' || e.sp === 'leopard' || SPECIES[e.sp].diet === 'herb') {
+        e.state = 'panic'; e.panicT = 5; e.fleeT = 10;
+      }
     }
   }
 }
@@ -2271,13 +3310,12 @@ function throwFlare() {
 function rallyOrTaunt() {
   if (!P || P.down || W.mode !== 'safari') return;
   sfx('radio');
-  // 散開した隊員を呼び戻す
+  if (typeof emitSound === 'function') emitSound(P.e.x, P.e.y, 130, 'voice', true);
   for (const c of G.crew) {
     if (!c.dead) { c.order = 'follow'; c.panic = Math.max(0, (c.panic || 0) - 3); }
   }
-  // インムライオンがいれば挑発して注意を自分に向ける
   const boss = W.ents.find(e => e.hp > 0 && SPECIES[e.sp].boss);
-  if (boss && hyp(boss.x - P.e.x, boss.y - P.e.y) < 260) {
+  if (boss && hyp(boss.x - P.e.x, boss.y - P.e.y) < 320) {
     boss.target = 'player';
     ftxt(P.e.x, P.e.y, 'こっちだ、化け物！', '#ffb86c');
     toast('隊員を招集＆インムライオンを挑発した！');
@@ -2295,38 +3333,46 @@ let HERD_SEQ = 1;
 
 function spawnSavannaEcology(W) {
   const z = W.zone;
-  const counts = z.idx === 1 ? 14 : z.idx === 2 ? 16 : z.idx === 3 ? 17 : 11;
+  const counts = z.idx === 1 ? 24 : z.idx === 2 ? 28 : z.idx === 3 ? 30 : 18;
 
-  // 通常動物の群れスポーン
+  // 通常動物の群れスポーン（キャンプから十分離れた広大なサバンナ各地へ）
   let spawned = 0;
   let guard = 0;
-  while (spawned < counts && guard++ < 120) {
+  while (spawned < counts && guard++ < 240) {
     const spId = pick(z.species.filter(s => s !== 'inmu_lion'));
     if (!spId) break;
     const sp = SPECIES[spId];
     const hSize = ri(sp.herd[0], sp.herd[1]);
-    const cx = ri(12, W.mw - 10) * TS;
-    const cy = ri(10, W.mh - 12) * TS;
-    if (hyp(cx - W.campPos.x, cy - W.campPos.y) < 180 || isSolid(W, cx, cy)) continue;
+    const cx = ri(16, W.mw - 16) * TS;
+    const cy = ri(16, W.mh - 16) * TS;
+    if (hyp(cx - W.campPos.x, cy - W.campPos.y) < 380 || isSolid(W, cx, cy)) continue;
 
     const herdId = HERD_SEQ++;
     const homeWh = W.waterHoles.length ? pick(W.waterHoles) : { x: W.mwp / 2, y: W.mhp / 2 };
 
     for (let k = 0; k < hSize; k++) {
-      const ox = cx + rnf(-32, 32), oy = cy + rnf(-32, 32);
+      const ox = cx + rnf(-42, 42), oy = cy + rnf(-42, 42);
       if (isSolid(W, ox, oy)) continue;
       W.ents.push({
         id: 'an_' + spawned + '_' + k,
         sp: spId, herdId,
+        sentinel: k === 0 && hSize >= 2, // 群れの見張り役
+        temper: R() < 0.35 ? 'bold' : 'cautious',
         x: ox, y: oy, face: rnf(0, TAU),
         hp: sp.hp, maxHp: sp.hp,
-        state: 'graze', // graze, drink, migrate, curious, flee, aggro, ambush
-        alert: 0, fleeT: 0, bleed: 0, crippled: 0, stagger: 0,
+        state: 'graze', // graze, drink, alert, sneak, flee, panic, threat, stalk, aggro, dying
+        alert: 0, stateT: 0, fleeT: 0, panicT: 0, threatT: 0,
+        bleed: 0, deathT: 0, limp: false, crippled: 0, stagger: 0,
         chargePrep: 0, charging: 0, chargeVx: 0, chargeVy: 0,
-        atkCd: 0, trackT: rnf(1.5, 4), bleedT: 0, walk: rnf(0, 10),
+        atkCd: 0, trackT: rnf(2, 5), bleedT: 0, bloodScentT: 0, dustT: 0,
+        walk: rnf(0, 10), jinkT: 0, jinkDir: 0,
         homeX: cx, homeY: cy, wh: homeWh,
-        goalX: cx + rnf(-50, 50), goalY: cy + rnf(-50, 50),
-        observed: false, flash: 0, target: null
+        goalX: cx + rnf(-70, 70), goalY: cy + rnf(-70, 70),
+        investX: ox, investY: oy,
+        observed: false, flash: 0, target: null,
+        visible: false, revealT: 0,
+        // プロシージャル・モーション用パラメータ
+        animLift: 0, animStretch: 1, animSquash: 1, animShake: 0, alertIcon: ''
       });
       spawned++;
     }
@@ -2335,59 +3381,133 @@ function spawnSavannaEcology(W) {
   // 第4区域「禁断の谷」：幻獣インムライオン配置
   if (z.idx === 4 && !G.inmuKilled) {
     const sp = SPECIES.inmu_lion;
-    const bx = W.mwp * 0.62, by = W.mhp * 0.34;
+    const bx = W.mwp * 0.65, by = W.mhp * 0.32;
     W.ents.push({
       id: 'boss_inmu_lion',
-      sp: 'inmu_lion', herdId: 999,
+      sp: 'inmu_lion', herdId: 999, sentinel: false, temper: 'bold',
       x: bx, y: by, face: Math.PI * 0.75,
       hp: sp.hp, maxHp: sp.hp,
-      state: 'stalk', alert: 1, fleeT: 0, bleed: 0, crippled: 0, stagger: 0,
+      state: 'stalk', alert: 1, stateT: 0, fleeT: 0, panicT: 0, threatT: 0,
+      bleed: 0, deathT: 0, limp: false, crippled: 0, stagger: 0,
       chargePrep: 0, charging: 0, chargeVx: 0, chargeVy: 0,
-      roarCd: 9, leapCd: 4.5, atkCd: 0, trackT: 2, bleedT: 0, walk: 0,
-      homeX: bx, homeY: by, goalX: bx, goalY: by,
-      observed: false, flash: 0, target: 'player', phase: 1
+      roarCd: 9, leapCd: 4.5, atkCd: 0, trackT: 2, bleedT: 0, bloodScentT: 0, dustT: 0,
+      walk: 0, homeX: bx, homeY: by, goalX: bx, goalY: by,
+      observed: false, flash: 0, target: 'player', phase: 1,
+      visible: true, revealT: 999,
+      animLift: 0, animStretch: 1, animSquash: 1, animShake: 0, alertIcon: ''
     });
   }
 }
 
-// 銃声による音響検知
-function alertAnimalsByNoise(nx, ny, radius) {
-  for (const e of W.ents) {
-    if (e.hp <= 0) continue;
-    const sp = SPECIES[e.sp];
-    const d = hyp(e.x - nx, e.y - ny);
-    if (d < radius + sp.hear * 0.5) {
-      e.alert = 1;
-      if (sp.diet === 'herb') {
-        e.state = 'flee';
-        e.fleeT = 10 + R() * 6;
-      } else if (d < radius * 0.85 || sp.boss) {
-        e.state = 'aggro';
-        e.target = 'player';
+// 群れや周囲への警戒・パニック伝播
+function propagateHerdReaction(src, mode, threatX, threatY, radius = 240) {
+  for (const o of W.ents) {
+    if (o === src || o.hp <= 0) continue;
+    const osp = SPECIES[o.sp];
+    if (osp.boss) continue;
+    const d = hyp(o.x - src.x, o.y - src.y);
+    const sameHerd = o.herdId === src.herdId;
+    if (sameHerd && d < radius) {
+      o.investX = threatX; o.investY = threatY;
+      if (mode === 'panic') {
+        o.alert = 1;
+        if (osp.diet === 'herb') {
+          o.state = 'panic';
+          o.panicT = Math.max(o.panicT, rnf(5.5, 9.0));
+          o.fleeT = Math.max(o.fleeT, rnf(12, 18));
+        } else if (osp.charge && R() < 0.6) {
+          o.state = 'aggro'; o.target = 'player';
+        } else {
+          o.state = 'flee'; o.fleeT = Math.max(o.fleeT, 10);
+        }
+      } else if (mode === 'flee') {
+        o.alert = Math.max(o.alert, 0.85);
+        if (o.state !== 'panic' && o.state !== 'aggro') {
+          o.state = osp.diet === 'herb' ? 'flee' : 'alert';
+          o.fleeT = Math.max(o.fleeT, rnf(9, 14));
+          o.stateT = 2.5;
+        }
+      } else if (mode === 'alert') {
+        o.alert = Math.max(o.alert, 0.45);
+        if (o.state === 'graze' || o.state === 'drink') {
+          o.state = 'alert'; o.stateT = rnf(2.5, 4.5);
+        }
+      }
+    } else if (!sameHerd && mode === 'panic' && d < 165) {
+      // 暴走する別の群れに巻き込まれて警戒・パニック
+      o.alert = Math.min(1, o.alert + 0.55);
+      o.investX = src.x; o.investY = src.y;
+      if (osp.diet === 'herb' && d < 95) {
+        o.state = 'panic'; o.panicT = rnf(4.5, 7.5); o.fleeT = 12;
+      } else if (o.state === 'graze' || o.state === 'drink') {
+        o.state = 'alert'; o.stateT = 3.0;
       }
     }
   }
 }
 
-// プレイヤーが風上にいるか（匂いが動物へ届くか）判定
-function isScentDetected(W, e, px, py) {
+// 音響イベント受信（src/wind.js の emitSound から呼ばれる）
+function onAnimalHearSound(e, sx, sy, loud, kind) {
+  if (e.hp <= 0) return;
   const sp = SPECIES[e.sp];
-  const d = hyp(e.x - px, e.y - py);
-  if (d > sp.scent * W.windSpd) return false;
-  // プレイヤー→動物ベクトルと風向きベクトルの一致度
-  const toAnimal = Math.atan2(e.y - py, e.x - px);
-  const diff = Math.abs(angDiff(toAnimal, W.windAng));
-  return diff < 0.52; // 風下30度以内なら匂いを察知！
+  if (sp.boss) { e.target = 'player'; return; }
+
+  e.investX = sx; e.investY = sy;
+  const gain = kind === 'shot' ? loud * 1.45 : kind === 'vehicle' ? loud * 0.95 : loud * 0.78;
+  e.alert = Math.min(1, e.alert + gain);
+
+  if (kind === 'shot') {
+    e.revealT = Math.max(e.revealT || 0, 2.5);
+    if (sp.diet === 'herb') {
+      if (loud > 0.48) {
+        e.state = 'panic';
+        e.panicT = Math.max(e.panicT, rnf(6, 10));
+        e.fleeT = Math.max(e.fleeT, rnf(15, 22));
+        propagateHerdReaction(e, 'panic', sx, sy, 260);
+      } else {
+        e.state = 'flee';
+        e.fleeT = Math.max(e.fleeT, rnf(11, 16));
+        propagateHerdReaction(e, 'flee', sx, sy, 220);
+      }
+    } else if (loud > 0.55 && (sp.aggro > 0.55 || e.temper === 'bold')) {
+      e.state = sp.charge ? 'threat' : 'aggro';
+      e.threatT = 1.6;
+      e.target = 'player';
+    } else if (e.state === 'graze' || e.state === 'drink') {
+      e.state = 'alert'; e.stateT = 3.2;
+    }
+    return;
+  }
+
+  // 足音・車両音・リロード・コッキング音
+  if (loud > 0.62 && sp.diet === 'herb') {
+    // すぐ近くで大きな音を立てられた→パニック！
+    e.state = 'panic';
+    e.panicT = Math.max(e.panicT, rnf(5, 8));
+    e.fleeT = Math.max(e.fleeT, 14);
+    ftxt(e.x, e.y, '物音に驚いて暴走！', '#ffaa66');
+    propagateHerdReaction(e, 'panic', sx, sy, 230);
+  } else if (e.alert >= 0.42 && (e.state === 'graze' || e.state === 'drink')) {
+    e.state = 'alert';
+    e.stateT = rnf(2.8, 4.8);
+    if (e.sentinel) propagateHerdReaction(e, 'alert', sx, sy, 180);
+  }
+}
+
+// 後方互換ラッパー（既存呼び出し用）
+function alertAnimalsByNoise(nx, ny, radius) {
+  if (typeof emitSound === 'function') emitSound(nx, ny, radius, 'shot', true);
 }
 
 // ===================== 野生動物AIメイン更新 =====================
 function updateAnimals(dt) {
   if (!W || W.mode !== 'safari') return;
-  // 風向きがゆっくり変化する
-  W.windAng += Math.sin(G.t * 0.05) * 0.03 * dt;
 
   const hour = (G.t / 60) % 24;
   const isDrinkTime = (hour >= 6 && hour <= 9) || (hour >= 16 && hour <= 19);
+  const hasTracker = G.crew.some(c => !c.dead && c.role === 'tracker');
+  const pElev = getElev(W, P.e.x, P.e.y) + (P.crouch ? 5 : 9.2);
+  const pInGrass = W.tallGrass[Math.floor(P.e.y / TS) * W.mw + Math.floor(P.e.x / TS)];
 
   for (const e of W.ents) {
     if (e.hp <= 0) continue;
@@ -2395,29 +3515,56 @@ function updateAnimals(dt) {
     if (e.flash > 0) e.flash -= dt;
     if (e.atkCd > 0) e.atkCd -= dt;
     if (e.crippled > 0) e.crippled -= dt;
+    if (e.revealT > 0) e.revealT -= dt;
 
-    // 失血（バイタル命中後のブラッドトラッキング！）
+    // 致命臓器損傷によるタイムリミット死（心臓数秒、肺10〜30秒、肝臓・胃腸長期）
+    if (e.deathT > 0) {
+      e.deathT -= dt;
+      if (e.deathT <= 0) {
+        killAnimal(e);
+        continue;
+      }
+    }
+
+    // 失血（バイタル命中後のブラッドトラッキング＋血の匂い放出）
     if (e.bleed > 0) {
       e.hp -= e.bleed * dt;
-      e.bleed = Math.max(0, e.bleed - 0.14 * dt);
+      e.bleed = Math.max(0, e.bleed - 0.08 * dt);
       e.bleedT -= dt;
       if (e.bleedT <= 0) {
-        e.bleedT = 0.65;
-        W.blood.push({ x: e.x + rnf(-2, 2), y: e.y + rnf(-2, 2), r: rnf(1.2, 2.4) });
-        if (W.blood.length > 260) W.blood.shift();
+        e.bleedT = e.bleed > 4 ? 0.45 : 0.78;
+        W.blood.push({ x: e.x + rnf(-2, 2), y: e.y + rnf(-2, 2), r: rnf(1.3, 2.7) });
+        if (W.blood.length > 320) W.blood.shift();
         W.tracks.push({
           id: 'bl_' + Math.random().toString(36).slice(2, 6),
           kind: 'blood', sp: e.sp, x: e.x, y: e.y, age: 0, surveyed: true
         });
-        if (W.tracks.length > 120) W.tracks.shift();
+        if (W.tracks.length > 160) W.tracks.shift();
+      }
+      e.bloodScentT -= dt;
+      if (e.bloodScentT <= 0 && typeof emitScentPuff === 'function') {
+        e.bloodScentT = 1.6;
+        emitScentPuff(e.x, e.y, 1.1, 'blood');
       }
       if (e.hp <= 0) { killAnimal(e); continue; }
     }
 
+    // 怯み（大型・攻撃種のみ短時間）
     if (e.stagger > 0) {
       e.stagger -= dt;
+      e.animShake = 1;
       continue;
+    } else {
+      e.animShake = 0;
     }
+
+    const dToP = hyp(e.x - P.e.x, e.y - P.e.y);
+    const eElev = getElev(W, e.x, e.y) + sp.hgt * 0.65;
+    const losP = dToP < 520 && hasLOS(W, P.e.x, P.e.y, pElev, e.x, e.y, eElev);
+
+    // トップダウンでの視認性フラグ（丘の裏・遠方の壁透視を防止）
+    const visRange = (hasTracker ? 380 : 275) + (P.ads ? 95 : 0);
+    e.visible = sp.boss || e.revealT > 0 || dToP < 105 || (dToP < visRange && losP);
 
     // ボス専用AIへ分岐
     if (sp.boss) {
@@ -2425,28 +3572,45 @@ function updateAnimals(dt) {
       continue;
     }
 
-    const dToP = hyp(e.x - P.e.x, e.y - P.e.y);
-    const inGrass = W.tallGrass[Math.floor(P.e.y / TS) * W.mw + Math.floor(P.e.x / TS)];
-    const stealthMult = (P.crouch ? 0.55 : 1.0) * (inGrass ? 0.6 : 1.0) * (P.inVehicle ? 1.45 : 1.0);
+    // 1) 視覚検知（視野角FOV＋起伏LOS＋しゃがみ/草むら/移動補正）
+    const angToP = Math.atan2(P.e.y - e.y, P.e.x - e.x);
+    const inFov = Math.abs(angDiff(e.face, angToP)) <= (sp.fov || 1.7) * 0.5;
+    const moveVis = P.e.moving ? 1.25 : 0.78;
+    const stealthMult = (P.crouch ? 0.52 : 1.0) * (pInGrass ? 0.52 : 1.0) * (P.inVehicle ? 1.55 : 1.0) * moveVis;
+    const canSee = inFov && dToP < sp.sight * stealthMult && losP;
 
-    // 感覚チェック（視界＋3D地形LOS＋風下嗅覚）
-    const pElev = getElev(W, P.e.x, P.e.y) + (P.crouch ? 5 : 9);
-    const eElev = getElev(W, e.x, e.y) + sp.hgt * 0.65;
-    const canSee = dToP < sp.sight * stealthMult && hasLOS(W, e.x, e.y, eElev, P.e.x, P.e.y, pElev);
-    const canSmell = isScentDetected(W, e, P.e.x, P.e.y);
+    // 2) 嗅覚検知（風に乗って流れてきた匂いパフの濃度をサンプリング！）
+    const scentVal = (typeof sampleScentAt === 'function' ? sampleScentAt(W, e.x, e.y, 'player') : 0) * (sp.scentSens || 1.0);
+    const canSmell = scentVal > 0.16;
 
+    // 警戒ゲージ更新（見張り役は反応が鋭い）
+    const sensMult = e.sentinel ? 1.55 : 1.0;
     if (canSee || canSmell) {
-      e.alert = Math.min(1, e.alert + dt * (canSmell ? 0.95 : 0.75));
-      if (canSmell && e.alert > 0.6 && e.state !== 'flee' && e.state !== 'aggro') {
+      const distFactor = clamp(1.3 - dToP / Math.max(120, sp.sight), 0.35, 1.35);
+      const gain = (canSmell ? scentVal * 0.95 : 0) + (canSee ? 0.72 * distFactor : 0);
+      const prevAlert = e.alert;
+      e.alert = Math.min(1, e.alert + dt * gain * sensMult);
+      if (canSee) { e.investX = P.e.x; e.investY = P.e.y; }
+      else if (canSmell) {
+        // 匂いが来た風上方向を向く
+        e.investX = e.x - Math.cos(W.windAng) * 120;
+        e.investY = e.y - Math.sin(W.windAng) * 120;
+      }
+      if (canSmell && prevAlert < 0.45 && e.alert >= 0.45 && e.visible) {
         ftxt(e.x, e.y, '風上の匂いを察知！', '#9ed4ff');
       }
+      if (e.alert >= 0.38 && (e.state === 'graze' || e.state === 'drink')) {
+        e.state = 'alert';
+        e.stateT = rnf(2.2, 4.0);
+        if (e.sentinel) propagateHerdReaction(e, 'alert', e.investX, e.investY, 200);
+      }
     } else {
-      e.alert = Math.max(0, e.alert - dt * 0.25);
+      e.alert = Math.max(0, e.alert - dt * 0.16);
     }
 
-    // 生態調査：生きた動物の近接観察
-    if (!e.observed && dToP < 125 && hasLOS(W, P.e.x, P.e.y, pElev, e.x, e.y, eElev)) {
-      e.obsT = (e.obsT || 0) + dt;
+    // 生態調査：生きた動物の観察（双眼鏡/ADSや静かな接近で進行）
+    if (!e.observed && dToP < (P.ads ? 240 : 145) && losP) {
+      e.obsT = (e.obsT || 0) + dt * (P.ads ? 1.4 : 1.0);
       if (e.obsT >= 1.8) {
         e.observed = true;
         addSurveyData('sighting', sp.n, sp.surveyVal);
@@ -2454,113 +3618,292 @@ function updateAnimals(dt) {
       }
     }
 
-    // 痕跡の自動生成（足跡・糞・食べ跡）
+    // 痕跡の自動生成（足跡・糞）
     e.trackT -= dt;
     if (e.trackT <= 0) {
-      e.trackT = rnf(4.5, 9.0);
-      if (W.tracks.length < 95) {
+      e.trackT = rnf(5.5, 10.0);
+      if (W.tracks.length < 150) {
         W.tracks.push({
           id: 'tr_' + Math.random().toString(36).slice(2, 7),
-          kind: R() < 0.65 ? 'footprint' : 'dung',
+          kind: R() < 0.7 ? 'footprint' : 'dung',
           sp: e.sp, x: e.x, y: e.y, dir: e.face, age: 0, surveyed: false
         });
       }
     }
 
+    // プロシージャル・モーション初期化（各状態で上書き）
+    e.animLift = 0;
+    e.animStretch = 1;
+    e.animSquash = 1;
+    e.alertIcon = '';
+
+    const cripMult = (e.limp ? 0.46 : 1.0) * (e.crippled > 0 ? 0.65 : 1.0);
+
     // 突進実行中（バッファロー・サイ・ゾウ）
     if (e.charging > 0) {
       e.charging -= dt;
+      e.alertIcon = '!!';
+      e.animStretch = 0.92;
+      spawnRunDust(e, dt, 1.4);
       const nx = e.x + e.chargeVx * dt, ny = e.y + e.chargeVy * dt;
       if (!isSolid(W, nx, ny)) { e.x = nx; e.y = ny; }
-      else { e.charging = 0; e.stagger = 0.7; }
-      e.walk += dt * 2.5;
-      checkAnimalHitActors(e, sp.dmg * 1.45, true);
+      else { e.charging = 0; e.stagger = 0.65; }
+      e.walk += dt * 3.0;
+      checkAnimalHitActors(e, sp.dmg * 1.45, true, 1.35);
       continue;
     }
 
-    // 突進予兆（赤い予兆ライン表示）
+    // 突進予兆（赤い予兆ライン＋地面を掻くモーション）
     if (e.chargePrep > 0) {
       e.chargePrep -= dt;
+      e.alertIcon = '!!';
+      e.animSquash = 0.86 + Math.sin(G.t * 32) * 0.06;
+      e.animShake = 0.7;
+      spawnRunDust(e, dt, 1.0);
       if (e.chargePrep <= 0) {
-        const spd = sp.runSpd * (e.crippled > 0 ? 0.55 : 1.15);
+        const spd = sp.runSpd * 1.18 * cripMult;
         e.chargeVx = Math.cos(e.face) * spd;
         e.chargeVy = Math.sin(e.face) * spd;
-        e.charging = 1.05;
+        e.charging = 1.1;
         sfx('charge');
       }
       continue;
     }
 
-    // 状態遷移
-    if (e.alert >= 0.85) {
+    // 警戒度が閾値を超えた時の行動決定
+    if (e.alert >= 0.78 && (e.state === 'graze' || e.state === 'drink' || e.state === 'alert')) {
       if (sp.diet === 'herb') {
-        e.state = 'flee';
-        e.fleeT = 9;
-      } else if (R() < sp.aggro || e.hp < e.maxHp) {
-        e.state = 'aggro';
+        if (dToP < 95) {
+          // 至近距離で驚いた→パニック暴走！
+          e.state = 'panic';
+          e.panicT = rnf(5.5, 9.0);
+          e.fleeT = rnf(13, 19);
+          propagateHerdReaction(e, 'panic', P.e.x, P.e.y, 240);
+        } else if (!canSee && canSmell && e.temper === 'cautious') {
+          // 匂いだけ察知→そっと風上と逆へ離脱（ステルス退避）
+          e.state = 'sneak';
+          e.fleeT = rnf(8, 13);
+          propagateHerdReaction(e, 'alert', e.investX, e.investY, 180);
+        } else {
+          e.state = 'flee';
+          e.fleeT = rnf(11, 17);
+          propagateHerdReaction(e, 'flee', P.e.x, P.e.y, 230);
+        }
+      } else if (sp.charge) {
+        if (e.temper === 'bold' || dToP < 120 || e.hp < e.maxHp) {
+          e.state = 'threat';
+          e.threatT = rnf(1.4, 2.4);
+          e.target = 'player';
+          if (e.visible) ftxt(e.x, e.y, `${sp.n}が威嚇している！`, '#ff9450');
+        } else {
+          e.state = 'sneak';
+          e.fleeT = 9;
+        }
+      } else if (sp.diet === 'ambush' || sp.diet === 'pride') {
+        e.state = dToP < 110 ? 'aggro' : 'stalk';
+        e.target = 'player';
+      } else {
+        // ハイエナ等
+        e.state = (R() < sp.aggro || e.hp < e.maxHp) ? 'stalk' : 'flee';
+        e.fleeT = 10;
       }
     }
 
-    const cripMult = e.crippled > 0 ? 0.52 : 1.0;
-
-    if (e.state === 'flee') {
+    // ===================== 各ステートの行動とモーション =====================
+    if (e.state === 'panic') {
+      // パニック暴走：高速・盲目的・衝突すると大惨事！
+      e.alertIcon = '!!';
+      e.panicT -= dt;
       e.fleeT -= dt;
-      const away = Math.atan2(e.y - P.e.y, e.x - P.e.x);
-      moveAnimal(e, away, sp.runSpd * cripMult, dt);
-      if (e.fleeT <= 0 && dToP > 210) e.state = 'graze';
+      e.jinkT -= dt;
+      if (e.jinkT <= 0) {
+        e.jinkT = rnf(0.55, 1.3);
+        const away = Math.atan2(e.y - P.e.y, e.x - P.e.x);
+        // 盲目的にジグザグ・時としてプレイヤー方向へ逸れる恐怖
+        e.jinkDir = away + rnf(-1.05, 1.05);
+      }
+      const pSpd = sp.runSpd * 1.24 * cripMult;
+      const moved = moveAnimal(e, e.jinkDir, pSpd, dt, true);
+      if (!moved) e.jinkDir += rnf(1.2, 2.2) * (R() < 0.5 ? 1 : -1);
+      // 跳躍モーション（ガゼルはプロンキング、他も激しい上下動）
+      e.animLift = sp.id === 'gazelle'
+        ? Math.abs(Math.sin(e.walk * 6.5)) * 6.5
+        : Math.abs(Math.sin(e.walk * 7.5)) * 2.8;
+      spawnRunDust(e, dt, 1.3);
+      // 暴走動物との衝突判定（質量に応じた大ダメージ＋ノックバック）
+      checkStampedeCollision(e);
+      if (e.panicT <= 0) {
+        e.state = 'flee';
+        e.fleeT = Math.max(e.fleeT, 8);
+      }
+    } else if (e.state === 'flee') {
+      e.alertIcon = '!';
+      e.fleeT -= dt;
+      e.jinkT -= dt;
+      if (e.jinkT <= 0) {
+        e.jinkT = rnf(0.9, 1.8);
+        e.jinkDir = rnf(-0.48, 0.48);
+      }
+      const away = Math.atan2(e.y - P.e.y, e.x - P.e.x) + e.jinkDir;
+      moveAnimal(e, away, sp.runSpd * cripMult, dt, true);
+      e.animLift = sp.id === 'gazelle'
+        ? Math.abs(Math.sin(e.walk * 6)) * 5.2
+        : Math.abs(Math.sin(e.walk * 7)) * 1.8;
+      spawnRunDust(e, dt, 0.85);
+      if (e.fleeT <= 0 && dToP > 320) {
+        e.state = 'graze';
+        e.homeX = e.x; e.homeY = e.y;
+      }
+    } else if (e.state === 'sneak') {
+      // 異変を察知して静かに距離を取る（そっと逃げる）
+      e.alertIcon = '?';
+      e.fleeT -= dt;
+      const away = Math.atan2(e.y - e.investY, e.x - e.investX);
+      moveAnimal(e, away, sp.spd * 0.92 * cripMult, dt, false);
+      e.animStretch = 1.08;
+      if (e.fleeT <= 0 && dToP > 260) {
+        e.state = 'graze';
+        e.homeX = e.x; e.homeY = e.y;
+      }
+    } else if (e.state === 'alert') {
+      // 首を高く上げて音・匂い・視線の先を警戒
+      e.alertIcon = '?';
+      e.animStretch = 1.18;
+      e.stateT -= dt;
+      const lookA = Math.atan2(e.investY - e.y, e.investX - e.x);
+      e.face += angDiff(e.face, lookA) * Math.min(1, dt * 5);
+      if (e.stateT <= 0 && e.alert < 0.35) e.state = 'graze';
+    } else if (e.state === 'threat') {
+      // バッファロー・サイ・ゾウの威嚇ディスプレイ（頭を振り地面を掻く）
+      e.alertIcon = '!!';
+      e.threatT -= dt;
+      const ta = Math.atan2(P.e.y - e.y, P.e.x - e.x);
+      e.face = ta;
+      e.animStretch = 1.12;
+      e.animShake = 0.65;
+      spawnRunDust(e, dt, 0.7);
+      if (dToP > 240 && e.hp === e.maxHp) {
+        // 距離を取れば威嚇で済むこともある
+        e.state = 'alert'; e.stateT = 2.0;
+      } else if (e.threatT <= 0) {
+        e.state = 'aggro';
+      }
+    } else if (e.state === 'stalk') {
+      // 肉食獣（ライオン・ヒョウ・ハイエナ）の低姿勢ストーキング＆包囲
+      e.alertIcon = '!';
+      e.animSquash = 0.80;
+      const tgt = pickAnimalTarget(e, sp);
+      const td = hyp(tgt.x - e.x, tgt.y - e.y);
+      const ta = Math.atan2(tgt.y - e.y, tgt.x - e.x);
+      const flank = sp.diet === 'scav' ? (e.herdId % 2 ? 0.55 : -0.55) : 0.15;
+      moveAnimal(e, ta + flank, sp.spd * 0.82 * cripMult, dt, false);
+      if (td < (sp.diet === 'ambush' ? 115 : 135) || e.hp < e.maxHp) {
+        e.state = 'aggro';
+        if (e.visible && sp.diet === 'ambush') ftxt(e.x, e.y, 'ヒョウの急襲！', '#ff7050');
+      }
     } else if (e.state === 'aggro') {
-      // ライオンは弱った現地人スタッフを優先標的
+      e.alertIcon = '!!';
       const tgt = pickAnimalTarget(e, sp);
       const td = hyp(tgt.x - e.x, tgt.y - e.y);
       const ta = Math.atan2(tgt.y - e.y, tgt.x - e.x);
       e.face = ta;
 
-      if (sp.charge && td < 145 && td > 42 && e.atkCd <= 0) {
-        // 赤い予兆ラインを出してから突進！
+      if (sp.charge && !e.limp && td < 175 && td > 45 && e.atkCd <= 0) {
         e.chargePrep = 0.85;
-        e.atkCd = 4.2;
+        e.atkCd = 4.4;
         W.tele.push({
           kind: 'line', x: e.x, y: e.y,
-          x2: e.x + Math.cos(ta) * 145, y2: e.y + Math.sin(ta) * 145,
+          x2: e.x + Math.cos(ta) * 175, y2: e.y + Math.sin(ta) * 175,
           life: 0.85, maxLife: 0.85
         });
         ftxt(e.x, e.y, '突進予兆！', '#ff6050');
       } else if (td > sp.hr + 12) {
-        moveAnimal(e, ta, sp.runSpd * 0.88 * cripMult, dt);
+        moveAnimal(e, ta, sp.runSpd * 0.92 * cripMult, dt, true);
+        spawnRunDust(e, dt, 0.7);
       } else if (e.atkCd <= 0) {
         e.atkCd = sp.rate || 1.1;
-        applyAnimalDamageToTarget(tgt, sp.dmg, sp.n);
+        applyAnimalDamageToTarget(tgt, sp.dmg, sp.n, sp.mass >= 250, ta);
       }
+      // 遠すぎると追跡解除
+      if (td > 440 && e.hp === e.maxHp) { e.state = 'graze'; e.alert = 0.2; }
     } else {
-      // 平常時の生態サイクル（採食 ⇔ 水飲み場移動）
-      if (isDrinkTime && e.wh && sp.diet === 'herb') {
+      // 平常時の生態サイクル（採食 ⇔ 水飲み場移動、ハイエナは血の匂いへ寄る）
+      const bloodScent = sp.diet === 'scav' && typeof sampleScentAt === 'function' ? sampleScentAt(W, e.x, e.y, 'blood') : 0;
+      if (bloodScent > 0.15) {
+        moveAnimal(e, W.windAng + Math.PI, sp.spd * 0.72 * cripMult, dt, false);
+      } else if (isDrinkTime && e.wh && sp.diet === 'herb') {
         const dw = hyp(e.x - e.wh.x, e.y - e.wh.y);
-        if (dw > e.wh.r + 22) {
-          moveAnimal(e, Math.atan2(e.wh.y - e.y, e.wh.x - e.x), sp.spd * 0.55 * cripMult, dt);
+        if (dw > e.wh.r + 24) {
+          moveAnimal(e, Math.atan2(e.wh.y - e.y, e.wh.x - e.x), sp.spd * 0.52 * cripMult, dt, false);
+        } else {
+          e.animSquash = 0.90; // 水飲み姿勢
         }
       } else {
         const dg = hyp(e.goalX - e.x, e.goalY - e.y);
-        if (dg < 14 || R() < 0.008) {
-          e.goalX = clamp(e.homeX + rnf(-110, 110), 40, W.mwp - 40);
-          e.goalY = clamp(e.homeY + rnf(-110, 110), 40, W.mhp - 40);
+        if (dg < 16 || R() < 0.006) {
+          e.goalX = clamp(e.homeX + rnf(-150, 150), 48, W.mwp - 48);
+          e.goalY = clamp(e.homeY + rnf(-150, 150), 48, W.mhp - 48);
         } else {
-          moveAnimal(e, Math.atan2(e.goalY - e.y, e.goalX - e.x), sp.spd * 0.42 * cripMult, dt);
+          moveAnimal(e, Math.atan2(e.goalY - e.y, e.goalX - e.x), sp.spd * 0.40 * cripMult, dt, false);
         }
       }
     }
   }
 }
 
-function moveAnimal(e, ang, spd, dt) {
+function spawnRunDust(e, dt, scale = 1) {
+  e.dustT = (e.dustT || 0) - dt * scale;
+  if (e.dustT > 0) return;
+  e.dustT = 0.18;
+  const g = getElev(W, e.x, e.y);
+  W.fx.push({
+    x: e.x + rnf(-4, 4), y: e.y + rnf(-4, 4), z: g + 1.5,
+    vx: -Math.cos(e.face) * rnf(8, 18) + (W.windVx || 0) * 0.5,
+    vy: -Math.sin(e.face) * rnf(8, 18) + (W.windVy || 0) * 0.5,
+    vz: rnf(4, 11), life: 0.55, maxLife: 0.55, col: '#c6a678', smoke: true
+  });
+}
+
+function moveAnimal(e, ang, spd, dt, slide = false) {
   e.face = ang;
   const nx = e.x + Math.cos(ang) * spd * dt;
   const ny = e.y + Math.sin(ang) * spd * dt;
   if (!isSolid(W, nx, ny)) {
     e.x = nx; e.y = ny;
-    e.walk += dt * (spd / 35);
-  } else {
-    e.goalX = e.homeX + rnf(-80, 80);
-    e.goalY = e.homeY + rnf(-80, 80);
+    e.walk += dt * (spd / 32);
+    return true;
+  }
+  if (slide) {
+    if (!isSolid(W, nx, e.y)) { e.x = nx; e.walk += dt * (spd / 38); return true; }
+    if (!isSolid(W, e.x, ny)) { e.y = ny; e.walk += dt * (spd / 38); return true; }
+  }
+  e.goalX = e.homeX + rnf(-110, 110);
+  e.goalY = e.homeY + rnf(-110, 110);
+  return false;
+}
+
+// パニック暴走中の衝突ダメージ（質量が大きいほど致死的！）
+function checkStampedeCollision(e) {
+  const sp = SPECIES[e.sp];
+  const mass = sp.mass || 100;
+  const dmg = clamp(Math.round(8 + Math.sqrt(mass) * 1.45), 14, 78);
+  const kbMult = clamp(0.7 + Math.sqrt(mass) / 28, 0.8, 2.2);
+
+  if (!P.down && hyp(P.e.x - e.x, P.e.y - e.y) < sp.hr + 11) {
+    if (P.hitCd <= 0 && P.dodgeT <= 0) {
+      applyAnimalDamageToTarget({ kind: 'player', ref: P }, dmg, `${sp.n}のパニック暴走衝突`, true, e.face, kbMult);
+      ftxt(P.e.x, P.e.y, `暴走衝突！ -${dmg}`, '#ff4e3a');
+      P.hitCd = 0.85;
+    }
+  }
+  for (const c of G.crew) {
+    if (c.dead || !c.e) continue;
+    if (hyp(c.e.x - e.x, c.e.y - e.y) < sp.hr + 10) {
+      if ((c.hitCd || 0) <= 0) {
+        applyAnimalDamageToTarget({ kind: 'crew', ref: c }, Math.round(dmg * 0.85), `${sp.n}の暴走衝突`, true, e.face, kbMult);
+        c.hitCd = 0.95;
+      }
+    }
   }
 }
 
@@ -2572,18 +3915,17 @@ function pickAnimalTarget(e, sp) {
   for (const c of G.crew) {
     if (c.dead || !c.e) continue;
     let d = hyp(c.e.x - e.x, c.e.y - e.y);
-    // ライオンは現地人スタッフを優先的に狙う
     if (sp.diet === 'pride' && ROLES[c.role].cat === 'staff') d *= 0.65;
     if (d < bd) { bd = d; best = { kind: 'crew', x: c.e.x, y: c.e.y, ref: c }; }
   }
   return best;
 }
 
-function checkAnimalHitActors(e, dmg, knockback) {
+function checkAnimalHitActors(e, dmg, knockback, kbMult = 1) {
   const sp = SPECIES[e.sp];
   if (!P.down && hyp(P.e.x - e.x, P.e.y - e.y) < sp.hr + 12) {
     if (P.hitCd <= 0) {
-      applyAnimalDamageToTarget({ kind: 'player', ref: P }, dmg, sp.n, knockback, e.face);
+      applyAnimalDamageToTarget({ kind: 'player', ref: P }, dmg, sp.n, knockback, e.face, kbMult);
       P.hitCd = 0.75;
     }
   }
@@ -2591,21 +3933,21 @@ function checkAnimalHitActors(e, dmg, knockback) {
     if (c.dead || !c.e) continue;
     if (hyp(c.e.x - e.x, c.e.y - e.y) < sp.hr + 11) {
       if ((c.hitCd || 0) <= 0) {
-        applyAnimalDamageToTarget({ kind: 'crew', ref: c }, dmg, sp.n, knockback, e.face);
+        applyAnimalDamageToTarget({ kind: 'crew', ref: c }, dmg, sp.n, knockback, e.face, kbMult);
         c.hitCd = 0.85;
       }
     }
   }
 }
 
-function applyAnimalDamageToTarget(tgt, dmg, causeName, knockback = false, dir = 0) {
+function applyAnimalDamageToTarget(tgt, dmg, causeName, knockback = false, dir = 0, kbMult = 1) {
   if (tgt.kind === 'player') {
     if (P.dodgeT > 0) return; // 緊急回避の無敵時間！
     if (P.inVehicle && W.vehicleObj && W.vehicleObj.hp > 0) {
       const v = VEHICLES[G.vehicle];
       const vdmg = Math.max(4, dmg * (1 - (v.armor || 0)));
       W.vehicleObj.hp = Math.max(0, W.vehicleObj.hp - vdmg);
-      shake = Math.max(shake, 5);
+      shake = Math.max(shake, 5 * kbMult);
       sfx('hit');
       ftxt(P.e.x, P.e.y, `車体被弾 -${Math.round(vdmg)}`, '#ffb870');
       if (W.vehicleObj.hp <= 0) {
@@ -2615,11 +3957,12 @@ function applyAnimalDamageToTarget(tgt, dmg, causeName, knockback = false, dir =
       return;
     }
     P.hp = Math.max(0, P.hp - dmg);
-    P.hitFlash = 0.35;
-    shake = Math.max(shake, 6);
+    P.hitFlash = 0.4;
+    shake = Math.max(shake, 6.5 * kbMult);
     sfx('hit');
     if (knockback) {
-      const nx = P.e.x + Math.cos(dir) * 22, ny = P.e.y + Math.sin(dir) * 22;
+      const dist = 24 * kbMult;
+      const nx = P.e.x + Math.cos(dir) * dist, ny = P.e.y + Math.sin(dir) * dist;
       if (!isSolid(W, nx, ny)) { P.e.x = nx; P.e.y = ny; }
     }
     if (P.hp <= 0 && !P.down) {
@@ -2636,7 +3979,13 @@ function applyAnimalDamageToTarget(tgt, dmg, causeName, knockback = false, dir =
     const c = tgt.ref;
     if (c.dead) return;
     c.hp -= dmg;
-    if (c.e) c.e.flash = 0.25;
+    if (c.e) {
+      c.e.flash = 0.25;
+      if (knockback) {
+        const nx = c.e.x + Math.cos(dir) * 18 * kbMult, ny = c.e.y + Math.sin(dir) * 18 * kbMult;
+        if (!isSolid(W, nx, ny)) { c.e.x = nx; c.e.y = ny; }
+      }
+    }
     sfx('hit');
     if (c.hp <= 0) {
       killCrewMember(c, causeName);
@@ -2655,13 +4004,11 @@ function killCrewMember(c, causeName) {
   sfx('death');
   toast(`【殉職】${r.n}・${c.name}が${causeName}に倒された…`);
   showRadio(RADIO_LINES.crew_dead(c.name));
-  // 現場に遺体残留
   if (c.e) {
     W.bodies.push({ id: 'dead_' + c.id, kind: 'crew', name: c.name, role: c.role, x: c.e.x, y: c.e.y, face: c.e.face, skinned: true });
   }
-  // 周囲隊員の士気低下（パニック）
   for (const o of G.crew) {
-    if (!o.dead && o.e && c.e && hyp(o.e.x - c.e.x, o.e.y - c.e.y) < 150) {
+    if (!o.dead && o.e && c.e && hyp(o.e.x - c.e.x, o.e.y - c.e.y) < 180) {
       o.panic = Math.max(o.panic || 0, o.personality === '勇敢' ? 2.5 : 6.5);
       ftxt(o.e.x, o.e.y, 'ひぃっ！', '#ff9a8a');
     }
@@ -2674,16 +4021,14 @@ function updateInmuLion(e, dt) {
   const dToP = hyp(e.x - P.e.x, e.y - P.e.y);
   const hpFrac = e.hp / e.maxHp;
 
-  // 初回視認演出
-  if (!W.inmuSpotted && dToP < 250) {
+  if (!W.inmuSpotted && dToP < 360) {
     W.inmuSpotted = true;
     sfx('roar', true);
     shake = Math.max(shake, 10);
     showRadio(RADIO_LINES.inmu_spot);
   }
 
-  // 戦闘中の生体観察（調査度100%で生態調査完了エンドの条件達成！）
-  if (W.inmuSpotted && dToP < 220 && W.inmuSurvey < 100) {
+  if (W.inmuSpotted && dToP < 280 && W.inmuSurvey < 100) {
     const hasTracker = G.crew.some(c => !c.dead && c.role === 'tracker');
     W.inmuSurvey = Math.min(100, W.inmuSurvey + dt * (hasTracker ? 6.5 : 4.2));
     if (W.inmuSurvey >= 100 && !W.inmuSurveyNotified) {
@@ -2693,7 +4038,6 @@ function updateInmuLion(e, dt) {
     }
   }
 
-  // フェーズ遷移
   const newPhase = hpFrac <= 0.30 ? 3 : hpFrac <= 0.65 ? 2 : 1;
   if (newPhase > e.phase) {
     e.phase = newPhase;
@@ -2703,22 +4047,22 @@ function updateInmuLion(e, dt) {
     showRadio(newPhase === 2 ? RADIO_LINES.inmu_p2 : RADIO_LINES.inmu_p3);
   }
 
-  // 大跳躍突進実行中
   if (e.charging > 0) {
     e.charging -= dt;
+    spawnRunDust(e, dt, 1.8);
     const nx = e.x + e.chargeVx * dt, ny = e.y + e.chargeVy * dt;
     if (!isSolid(W, nx, ny)) { e.x = nx; e.y = ny; }
     else e.charging = 0;
     e.walk += dt * 3;
-    checkAnimalHitActors(e, sp.dmg * (e.phase === 3 ? 1.55 : 1.3), true);
+    checkAnimalHitActors(e, sp.dmg * (e.phase === 3 ? 1.55 : 1.3), true, 1.6);
     return;
   }
 
-  // 大跳躍予兆
   if (e.chargePrep > 0) {
     e.chargePrep -= dt;
+    e.animSquash = 0.84;
     if (e.chargePrep <= 0) {
-      const spd = (e.phase === 3 ? 195 : 165) * (e.crippled > 0 ? 0.6 : 1);
+      const spd = (e.phase === 3 ? 210 : 175) * (e.limp ? 0.62 : 1);
       e.chargeVx = Math.cos(e.face) * spd;
       e.chargeVy = Math.sin(e.face) * spd;
       e.charging = 0.85;
@@ -2732,46 +4076,42 @@ function updateInmuLion(e, dt) {
   const ta = Math.atan2(tgt.y - e.y, tgt.x - e.x);
   e.face = ta;
 
-  // フェーズ2以降：衝撃波咆哮
   e.roarCd -= dt;
-  if (e.phase >= 2 && e.roarCd <= 0 && td < 190) {
+  if (e.phase >= 2 && e.roarCd <= 0 && td < 210) {
     e.roarCd = e.phase === 3 ? 8.5 : 12.0;
     sfx('roar', true);
     shake = Math.max(shake, 14);
-    W.tele.push({ kind: 'circle', x: e.x, y: e.y, r: 155, life: 0.75, maxLife: 0.75 });
+    W.tele.push({ kind: 'circle', x: e.x, y: e.y, r: 165, life: 0.75, maxLife: 0.75 });
     ftxt(e.x, e.y, '百獣を超えた咆哮！！', '#ff4040');
-    // 周囲隊員にダメージ＋恐慌
     for (const c of G.crew) {
-      if (!c.dead && c.e && hyp(c.e.x - e.x, c.e.y - e.y) < 155) {
+      if (!c.dead && c.e && hyp(c.e.x - e.x, c.e.y - e.y) < 165) {
         c.panic = Math.max(c.panic || 0, 4.5);
         applyAnimalDamageToTarget({ kind: 'crew', ref: c }, 22, sp.n);
       }
     }
-    if (dToP < 155) applyAnimalDamageToTarget({ kind: 'player', ref: P }, 18, sp.n, true, ta + Math.PI);
+    if (dToP < 165) applyAnimalDamageToTarget({ kind: 'player', ref: P }, 18, sp.n, true, ta + Math.PI, 1.3);
     return;
   }
 
-  // 大跳躍突進の予兆
   e.leapCd -= dt;
-  if (e.leapCd <= 0 && td < 210 && td > 45) {
+  if (e.leapCd <= 0 && td < 230 && td > 45) {
     e.leapCd = e.phase === 3 ? 3.2 : e.phase === 2 ? 4.4 : 5.6;
     e.chargePrep = e.phase === 3 ? 0.65 : 0.85;
     W.tele.push({
       kind: 'line', x: e.x, y: e.y,
-      x2: e.x + Math.cos(ta) * 185, y2: e.y + Math.sin(ta) * 185,
+      x2: e.x + Math.cos(ta) * 200, y2: e.y + Math.sin(ta) * 200,
       life: e.chargePrep, maxLife: e.chargePrep
     });
     ftxt(e.x, e.y, '大跳躍予兆！！', '#ff3b30');
     return;
   }
 
-  // 接近＆連続爪撃
-  const moveSpd = (e.phase === 3 ? sp.runSpd * 0.95 : sp.spd * 1.2) * (e.crippled > 0 ? 0.55 : 1);
+  const moveSpd = (e.phase === 3 ? sp.runSpd * 0.95 : sp.spd * 1.2) * (e.limp ? 0.6 : 1);
   if (td > sp.hr + 16) {
-    moveAnimal(e, ta, moveSpd, dt);
+    moveAnimal(e, ta, moveSpd, dt, true);
   } else if (e.atkCd <= 0) {
     e.atkCd = e.phase === 3 ? 0.72 : 1.05;
-    applyAnimalDamageToTarget(tgt, sp.dmg * (e.phase === 3 ? 1.25 : 1), sp.n, true, ta);
+    applyAnimalDamageToTarget(tgt, sp.dmg * (e.phase === 3 ? 1.25 : 1), sp.n, true, ta, 1.25);
   }
 }
 
@@ -2789,7 +4129,6 @@ function updateCrew(dt) {
     if (c.hitCd > 0) c.hitCd -= dt;
     if (c.fireCd > 0) c.fireCd -= dt;
 
-    // 街モードではゆるやかに追従
     if (W.mode === 'town') {
       const ang = (idx / Math.max(1, G.crew.length)) * TAU;
       const tx = P.e.x + Math.cos(ang) * 28, ty = P.e.y + Math.sin(ang) * 28;
@@ -2797,17 +4136,15 @@ function updateCrew(dt) {
       continue;
     }
 
-    // 車両またはキャンプ付近でのコック自然回復
-    const nearCamp = hyp(e.x - W.campPos.x, e.y - W.campPos.y) < 85;
-    const nearVeh = W.vehicleObj && hyp(e.x - W.vehicleObj.x, e.y - W.vehicleObj.y) < 70;
+    const nearCamp = hyp(e.x - W.campPos.x, e.y - W.campPos.y) < 95;
+    const nearVeh = W.vehicleObj && hyp(e.x - W.vehicleObj.x, e.y - W.vehicleObj.y) < 80;
     if (hasCook && (nearCamp || nearVeh)) {
       c.hp = Math.min(c.maxHp, c.hp + 4.5 * dt);
     }
 
-    // パニック中：最寄りの猛獣から逃走
     if (c.panic > 0) {
       c.panic -= dt;
-      const threat = nearestHostile(e.x, e.y, 180);
+      const threat = nearestHostile(e.x, e.y, 220);
       if (threat) {
         const away = Math.atan2(e.y - threat.y, e.x - threat.x);
         moveCrewToward(e, e.x + Math.cos(away) * 60, e.y + Math.sin(away) * 60, role.spd * 1.15, dt);
@@ -2815,12 +4152,10 @@ function updateCrew(dt) {
       continue;
     }
 
-    // プレイヤー乗車中は車両の周囲へ自動追従・搭乗扱い
     if (P.inVehicle && W.vehicleObj) {
       const ang = (idx / Math.max(1, G.crew.length)) * TAU;
       e.x = W.vehicleObj.x + Math.cos(ang) * 18;
       e.y = W.vehicleObj.y + Math.sin(ang) * 18;
-      // 装甲ハーフトラック乗車中はハンターがルーフ援護射撃！
       if (role.cat === 'hunter' && VEHICLES[G.vehicle].roofGun) {
         tryCrewShoot(c, role, dt, 1.15);
       }
@@ -2837,9 +4172,8 @@ function updateCrew(dt) {
       continue;
     }
 
-    // スキナー：戦闘中でなければ倒れた獲物を自動解体
     if (c.role === 'skinner' || ord === 'skin') {
-      const bd = W.bodies.find(b => !b.skinned && hyp(b.x - e.x, b.y - e.y) < 160);
+      const bd = W.bodies.find(b => !b.skinned && hyp(b.x - e.x, b.y - e.y) < 180);
       if (bd) {
         const d = hyp(bd.x - e.x, bd.y - e.y);
         if (d > 16) moveCrewToward(e, bd.x, bd.y, role.spd, dt);
@@ -2848,9 +4182,8 @@ function updateCrew(dt) {
       }
     }
 
-    // ポーター・コック：猛獣が近づいたら車両・後方へ退避
     if (c.role === 'porter' || c.role === 'cook') {
-      const threat = nearestHostile(e.x, e.y, 88);
+      const threat = nearestHostile(e.x, e.y, 110);
       if (threat) {
         const rx = W.vehicleObj ? W.vehicleObj.x : W.campPos.x;
         const ry = W.vehicleObj ? W.vehicleObj.y : W.campPos.y;
@@ -2859,19 +4192,18 @@ function updateCrew(dt) {
       }
     }
 
-    // ハンター仲間：射撃支援＆一斉射撃指示
     if (role.cat === 'hunter') {
       const fired = tryCrewShoot(c, role, dt, ord === 'volley' ? 1.35 : 1.0);
       if (fired) continue;
     }
 
-    // 基本フォーメーション追従（ガンベアラーは主人公の至近距離を維持）
     const distPref = c.role === 'gunbearer' ? 18 : 30 + (idx % 3) * 10;
     const ang = P.e.face + Math.PI + ((idx % 2 ? 1 : -1) * (0.45 + (idx >> 1) * 0.4));
     const tx = P.e.x + Math.cos(ang) * distPref;
     const ty = P.e.y + Math.sin(ang) * distPref;
     if (hyp(tx - e.x, ty - e.y) > 10) {
-      moveCrewToward(e, tx, ty, role.spd, dt);
+      const followSpd = P.crouch ? Math.min(role.spd, 42) : role.spd;
+      moveCrewToward(e, tx, ty, followSpd, dt);
     }
   }
 }
@@ -2909,18 +4241,26 @@ function tryCrewShoot(c, role, dt, rateMult = 1.0) {
   c.fireCd = role.rate / rateMult;
   const w = WEAPONS[role.gun] || WEAPONS.lee;
   const z = getElev(W, e.x, e.y) + 8;
-  const spread = (1 - role.acc) * 0.14;
+  const tgtZ = getElev(W, tgt.x, tgt.y) + SPECIES[tgt.sp].hgt * 0.56;
+  const dist = Math.max(12, hyp(tgt.x - e.x, tgt.y - e.y));
+  const tFlight = dist / w.spd;
+  const vz = (tgtZ - z) / tFlight + 0.5 * 55 * tFlight;
+  const spread = (1 - role.acc) * 0.12;
+  const ang = a + (R() - 0.5) * spread;
   W.bul.push({
     owner: 'crew',
-    x: e.x + Math.cos(a) * 7, y: e.y + Math.sin(a) * 7, z,
-    vx: Math.cos(a + (R() - 0.5) * spread) * w.spd,
-    vy: Math.sin(a + (R() - 0.5) * spread) * w.spd,
-    vz: 0,
+    x: e.x + Math.cos(ang) * 7, y: e.y + Math.sin(ang) * 7, z,
+    sx: e.x, sy: e.y, sz: z,
+    vx: Math.cos(ang) * w.spd,
+    vy: Math.sin(ang) * w.spd,
+    vz,
     dmg: role.dmg * (R() < (role.crit || 0) ? 1.6 : 1),
-    pen: w.pen, stop: role.stop || w.stop,
-    dist: 0, maxDist: role.range + 40, cal: w.cal, wId: w.id
+    pen: w.pen, stop: role.stop || w.stop, windDrag: w.windDrag || 0.45,
+    dist: 0, maxDist: role.range + 90, cal: w.cal, wId: w.id,
+    t: 0, driftX: 0, driftY: 0, dropZ: 0, trail: []
   });
   sfx('shot', w, false);
+  if (typeof emitSound === 'function') emitSound(e.x, e.y, w.noise * 0.85, 'shot', false);
   return true;
 }
 
@@ -3147,6 +4487,34 @@ function renderTopDown(now) {
     }
   }
 
+  // 匂いの移流パフ（トラッカー同行時は濃く、通常時はプレイヤー近傍のみ微かに可視化）
+  if (W.mode === 'safari' && W.scents && W.scents.length) {
+    for (const sc of W.scents) {
+      if (!hasTracker && sc.kind === 'player' && hyp(sc.x - P.e.x, sc.y - P.e.y) > 130) continue;
+      const p = w2s(sc.x, sc.y, getElev(W, sc.x, sc.y) + 2);
+      const fade = clamp(1 - sc.age / sc.maxAge, 0, 1);
+      lx.fillStyle = sc.kind === 'blood'
+        ? `rgba(210,48,48,${fade * (hasTracker ? 0.16 : 0.08)})`
+        : `rgba(145,215,255,${fade * (hasTracker ? 0.14 : 0.06)})`;
+      lx.beginPath();
+      lx.arc(p[0], p[1], sc.r * 0.65, 0, TAU);
+      lx.fill();
+    }
+  }
+
+  // 音響伝播リング
+  if (W.soundWaves && W.soundWaves.length) {
+    for (const sw of W.soundWaves) {
+      const p = w2s(sw.x, sw.y, getElev(W, sw.x, sw.y) + 2);
+      const al = clamp(sw.life / sw.maxLife, 0, 1) * 0.42;
+      lx.strokeStyle = sw.kind === 'shot' ? `rgba(255,205,110,${al})` : `rgba(210,230,255,${al * 0.7})`;
+      lx.lineWidth = sw.kind === 'shot' ? 1.5 : 1;
+      lx.beginPath();
+      lx.arc(p[0], p[1], sw.r, 0, TAU);
+      lx.stroke();
+    }
+  }
+
   // 赤い予兆ライン・衝撃波範囲
   for (const t of W.tele) {
     const al = clamp(t.life / t.maxLife, 0.25, 1);
@@ -3192,6 +4560,7 @@ function renderTopDown(now) {
   }
   for (const e of W.ents) {
     if (e.hp <= 0 || !inV(e.x, e.y)) continue;
+    if (W.mode === 'safari' && e.visible === false) continue;
     const el = getElev(W, e.x, e.y), s = w2s(e.x, e.y, el);
     L.push({ k: s[1], kind: 'animal', e, X: s[0], Y: s[1] });
   }
@@ -3202,10 +4571,22 @@ function renderTopDown(now) {
 
   L.sort((a, b) => a.k - b.k);
 
+  const windDirX = Math.cos((W.windAng || 0) + camA);
+  const windStr = clamp(W.windSpd || 0.8, 0.3, 2.2);
+
   for (const o of L) {
     if (o.kind === 'prop') {
       const pr = o.pr;
-      if (Math.abs(camA) < 0.01) {
+      const swayProp = pr.kind === 'tallgrass' || pr.kind === 'acacia';
+      if (swayProp && Math.abs(camA) < 0.01) {
+        const amp = pr.kind === 'tallgrass' ? 0.14 : 0.05;
+        const skew = (windDirX * 0.6 + Math.sin(now * (2.4 + windStr * 1.4) + (pr.phase || pr.x * 0.03)) * 0.55) * amp * windStr;
+        lx.save();
+        lx.translate(rnd(o.X), rnd(o.Y));
+        lx.transform(1, 0, -skew, 1, 0, 0);
+        lx.drawImage(pr.img.c, -pr.img.w / 2, -pr.img.d / 2 - (pr.img.h - 1));
+        lx.restore();
+      } else if (Math.abs(camA) < 0.01) {
         lx.drawImage(pr.img.c, rnd(o.X - pr.img.w / 2), rnd(o.Y - pr.img.d / 2 - (pr.img.h - 1)));
       } else {
         const st = propSl(pr.img);
@@ -3236,18 +4617,34 @@ function renderTopDown(now) {
       }
     } else if (o.kind === 'animal') {
       const e = o.e, sp = SPECIES[e.sp];
-      const bob = Math.abs(Math.sin((e.walk || 0) * 7)) * 1.1;
+      const runAmp = (e.state === 'panic' || e.state === 'flee' || e.charging > 0) ? 1.7 : 1.0;
+      const bob = Math.abs(Math.sin((e.walk || 0) * 7)) * runAmp + (e.animLift || 0);
+      const shX = e.animShake ? Math.sin(now * 48) * 1.4 * e.animShake : 0;
       if (sp.boss) {
-        // インムライオンの赤い威圧オーラ
         lx.fillStyle = `rgba(195,24,20,${0.22 + Math.sin(now * 6) * 0.1})`;
         lx.beginPath(); lx.arc(o.X, o.Y, 22 + Math.sin(now * 4) * 3, 0, TAU); lx.fill();
       }
       lx.fillStyle = 'rgba(20,12,8,0.30)';
       lx.fillRect(o.X - sp.hr * 0.7, o.Y - 2, sp.hr * 1.4, 4);
-      drawStack(lx, animalSl(e.sp), rnd(o.X), rnd(o.Y - bob), e.face + camA);
+      const sy = (e.animStretch || 1) * (e.animSquash || 1);
+      if (Math.abs(sy - 1) > 0.03) {
+        lx.save();
+        lx.translate(rnd(o.X + shX), rnd(o.Y - bob));
+        lx.scale(1 / Math.sqrt(sy), sy);
+        drawStack(lx, animalSl(e.sp), 0, 0, e.face + camA);
+        lx.restore();
+      } else {
+        drawStack(lx, animalSl(e.sp), rnd(o.X + shX), rnd(o.Y - bob), e.face + camA);
+      }
       if (e.flash > 0) {
         lx.fillStyle = 'rgba(255,255,255,0.55)';
         lx.fillRect(o.X - sp.hr * 0.5, o.Y - sp.hgt, sp.hr, sp.hgt);
+      }
+      // 警戒・パニック状態アイコン ("?", "!", "!!")
+      if (e.alertIcon && !sp.boss) {
+        lx.fillStyle = e.alertIcon === '!!' ? '#ff4a38' : e.alertIcon === '!' ? '#ffaa38' : '#ffe678';
+        lx.font = 'bold 8px monospace';
+        lx.fillText(e.alertIcon, o.X - (e.alertIcon.length > 1 ? 4 : 2), o.Y - sp.hgt - 7 - (e.animLift || 0));
       }
       if (e.hp < e.maxHp && !sp.boss) {
         lx.fillStyle = '#000a'; lx.fillRect(o.X - 8, o.Y - sp.hgt - 5, 16, 2);
@@ -3260,6 +4657,19 @@ function renderTopDown(now) {
       lx.fillRect(o.X - 4.5, o.Y - 1.5, 9, 3);
       drawStack(lx, hunterSl('#c2aa78', '#e8d8b0', 'pith', true), rnd(o.X), rnd(o.Y - bob + crouchOff), P.e.face + camA);
     }
+  }
+
+  // 風に舞う枯葉・砂塵・灰パーティクル
+  if (W.windParts && W.windParts.length) {
+    for (const pt of W.windParts) {
+      if (!inV(pt.x, pt.y)) continue;
+      const p = w2s(pt.x, pt.y, pt.z * 0.85);
+      const al = clamp(pt.life / (pt.maxLife || 3), 0, 1) * (pt.kind === 'ash' ? 0.92 : 0.65);
+      lx.globalAlpha = al;
+      lx.fillStyle = pt.kind === 'ash' ? '#eef4fa' : pt.kind === 'leaf' ? '#a89252' : pt.kind === 'seed' ? '#e8dda8' : '#d6ba88';
+      lx.fillRect(p[0], p[1], pt.sz, pt.kind === 'leaf' ? pt.sz * 0.6 : pt.sz);
+    }
+    lx.globalAlpha = 1;
   }
 
   // 弾丸・パーティクル・照明弾
@@ -3324,7 +4734,7 @@ function renderTopDown(now) {
 function buildFpMap() {
   if (FMAP && FMAP.W === W && FMAP.pLen === W.props.length) return FMAP;
   const mw = W.mwp, mh = W.mhp, N = mw * mh;
-  const PH = new Uint8Array(N), PI = new Int32Array(N);
+  const PH = new Uint8Array(N), PI = new Uint16Array(N);
   const ps = [];
   for (const p of W.props) {
     if (!p.img) continue;
@@ -3334,6 +4744,7 @@ function buildFpMap() {
     const baseElev = getElev(W, ox + m.w / 2, oy + m.d / 2);
     ps.push({ p, m, ox, oy, baseElev });
     const id = ps.length;
+    if (id > 65534) break;
     for (let y = 0; y < m.d; y++) {
       const wy = oy + y; if (wy < 0 || wy >= mh) continue;
       for (let x = 0; x < m.w; x++) {
@@ -3392,7 +4803,7 @@ function renderFirstPerson(now) {
     SKY[y] = fpk(c[0], c[1], c[2]);
   }
 
-  const zf = isValley ? 270 : 330;
+  const zf = isValley ? 520 : 620;
   const fz0 = zf * 0.45, fzr = zf * 0.55;
   const fogR = sH[0] * (1 - dkn * 0.7), fogG = sH[1] * (1 - dkn * 0.7), fogB = sH[2] * (1 - dkn * 0.7);
   const brBase = 1 - dkn * 0.75;
@@ -3447,14 +4858,14 @@ function renderFirstPerson(now) {
         }
         clip = yt;
       }
-      z += z < 26 ? 0.55 : z * 0.024;
+      z += z < 26 ? 0.6 : z * 0.028;
     }
     for (let y = 0, j = c; y < clip; y++, j += RW) { buf[j] = SKY[y]; zb[j] = 1e9; }
   }
 
   FPS0 = { RW, RH, F, hor, E, px, py, dx, dy, rx, ry, zf, shadeCol, buf, zb, yaw };
 
-  // 立っているボクセル実体（動物・隊員・車両）を奥から手前へZバッファ付き描画
+  // 立っているボクセル実体（動物・隊員・車両・風塵）を奥から手前へZバッファ付き描画
   const ents = [];
   const pushEnt = (x, y, fn) => {
     const vx = x - px, vy = y - py, zz = vx * dx + vy * dy;
@@ -3462,7 +4873,8 @@ function renderFirstPerson(now) {
   };
   for (const e of W.ents) {
     if (e.hp <= 0) continue;
-    pushEnt(e.x, e.y, () => fpDrawSprite(animalSl(e.sp), e.x, e.y, e.face, getElev(W, e.x, e.y), e.flash > 0 ? 1 : 0));
+    const gH = getElev(W, e.x, e.y) + (e.animLift || 0);
+    pushEnt(e.x, e.y, () => fpDrawSprite(animalSl(e.sp), e.x, e.y, e.face, gH, e.flash > 0 ? 1 : 0));
   }
   for (const c of G.crew) {
     if (c.dead || !c.e || P.inVehicle) continue;
@@ -3475,6 +4887,12 @@ function renderFirstPerson(now) {
   }
   for (const b of W.bul) {
     pushEnt(b.x, b.y, () => fpDrawDot(b.x, b.y, b.z, 1.3, 0xffb0f2ff));
+  }
+  if (W.windParts && W.windParts.length) {
+    for (const pt of W.windParts) {
+      const col = pt.kind === 'ash' ? 0xfff8f4ee : pt.kind === 'leaf' ? 0xff5292a8 : 0xff88bad6;
+      pushEnt(pt.x, pt.y, () => fpDrawDot(pt.x, pt.y, pt.z, pt.kind === 'ash' ? 1.5 : 1.0, col));
+    }
   }
 
   ents.sort((a, b) => b.zz - a.zz);
@@ -3854,6 +5272,7 @@ function newGame(name, autoCock) {
     log: ['第1日：英領東アフリカ・ムワンザ前哨基地へ降り立った。'],
     tutStep: 0,
     optAutoCock: !!autoCock,
+    optKillCam: 'vital',
     inmuKilled: false,
     ended: false
   };
@@ -4288,6 +5707,12 @@ function openNotebook(tab = 'crew') {
       <label class="chk"><input type="checkbox" ${G.optAutoCock ? 'checked' : ''} onchange="G.optAutoCock=this.checked;saveGame()"> ボルトアクション オートコッキング補助</label>
     </div>
     <div class="row">
+      <span class="mut">X線キルカム演出：</span>
+      <button class="${(G.optKillCam || 'vital') === 'vital' ? 'on' : ''}" onclick="G.optKillCam='vital';saveGame();openNotebook('opt')">致命・骨格のみ</button>
+      <button class="${G.optKillCam === 'always' ? 'on' : ''}" onclick="G.optKillCam='always';saveGame();openNotebook('opt')">常時</button>
+      <button class="${G.optKillCam === 'off' ? 'on' : ''}" onclick="G.optKillCam='off';saveGame();openNotebook('opt')">OFF</button>
+    </div>
+    <div class="row">
       <button class="ok" onclick="saveGame();toast('記録を保存しました')">セーブ</button>
       <button onclick="fpToggle();closePanel()">${FPV ? '見下ろし視点へ戻す' : '主観視点(FPS)へ切替'}</button>
     </div>`;
@@ -4549,11 +5974,15 @@ function updateHUD() {
     tb.textContent = TUTORIAL_STEPS[G.tutStep];
   } else tb.hidden = true;
 
-  // 風向計＆標高
+  // 風向計＆横風＆標高
   if (W.mode === 'safari') {
-    $('windArrow').style.transform = `rotate(${Math.round(W.windAng * 180 / Math.PI + 90)}deg)`;
+    const relAng = FPV ? (W.windAng - FPY) : (W.windAng + (typeof camA !== 'undefined' ? camA : 0));
+    $('windArrow').style.transform = `rotate(${Math.round(relAng * 180 / Math.PI + 90)}deg)`;
     const elev = Math.round(getElev(W, P.e.x, P.e.y));
-    $('windText').textContent = `風向 / 標高 ${elev}m`;
+    const aimA = FPV ? FPY : P.e.face;
+    const cw = typeof getCrosswind === 'function' ? getCrosswind(aimA) : { cross: 0, speedMs: 2 };
+    const cwDir = Math.abs(cw.cross) < 0.4 ? '無風' : (cw.cross > 0 ? `右横風${cw.cross.toFixed(1)}` : `左横風${Math.abs(cw.cross).toFixed(1)}`);
+    $('windText').textContent = `風 ${cw.speedMs.toFixed(1)}m/s (${cwDir}) ｜ 標高 ${elev}m [Y:灰]`;
   }
 
   // ボスバー（インムライオン）
@@ -4589,6 +6018,13 @@ function updateHUD() {
 // ===================== 入力バインディング =====================
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
+  if (typeof isKillCamActive === 'function' && isKillCamActive()) {
+    if (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') {
+      e.preventDefault();
+      skipKillCam();
+    }
+    return;
+  }
   IN.keys[e.code] = true;
   if (e.code === 'Escape') {
     if (!$('panel').hidden) closePanel();
@@ -4605,6 +6041,7 @@ addEventListener('keydown', e => {
   if (!playing()) return;
 
   if (e.code === 'KeyP') fpToggle();
+  else if (e.code === 'KeyY') { if (typeof checkWindAsh === 'function') checkWindAsh(); }
   else if (e.code === 'KeyC') cockBolt();
   else if (e.code === 'KeyB') toggleFireMode();
   else if (e.code === 'KeyR') startReload();
@@ -4643,6 +6080,7 @@ cv.addEventListener('wheel', e => {
 
 cv.addEventListener('pointerdown', e => {
   acx();
+  if (typeof isKillCamActive === 'function' && isKillCamActive()) { skipKillCam(); return; }
   if (!playing()) return;
   if (e.pointerType === 'touch') {
     IN.touch = true;
@@ -4716,6 +6154,8 @@ $('bRel').onclick = () => startReload();
 $('bHeal').onclick = () => useMedkit();
 $('bCock').onclick = () => cockBolt();
 $('bCrouch').onclick = () => { if (P) P.crouch = !P.crouch; };
+if ($('bAsh')) $('bAsh').onclick = () => { if (typeof checkWindAsh === 'function') checkWindAsh(); };
+if ($('kcOverlay')) $('kcOverlay').onclick = () => { if (typeof skipKillCam === 'function') skipKillCam(); };
 $('bOrd').onclick = () => toggleTactical();
 $('bDodge').onclick = () => doDodge(0, 0);
 $('bFire').addEventListener('pointerdown', e => { e.preventDefault(); IN.mouse.down = true; });
@@ -4734,6 +6174,12 @@ function loop(nowMs) {
   lastTick = nowMs;
   const now = nowMs / 1000;
 
+  // X線キルカム再生中はシミュレーションを一時停止してスロー演出を描画
+  if (typeof isKillCamActive === 'function' && isKillCamActive()) {
+    updateAndRenderKillCam(rawDt);
+    return;
+  }
+
   if (G && W && P && $('title').hidden && $('ending').hidden && $('panel').hidden) {
     const dt = tacticalMode ? rawDt * 0.12 : rawDt;
     G.t += dt * 3.2; // 1ゲーム時間 ≒ 18秒
@@ -4744,6 +6190,7 @@ function loop(nowMs) {
     }
 
     updatePlayer(dt);
+    if (typeof updateWindAndStealth === 'function') updateWindAndStealth(dt);
     updateBullets(dt);
     updateAnimals(dt);
     updateCrew(dt);
