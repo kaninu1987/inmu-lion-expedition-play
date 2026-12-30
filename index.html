@@ -1114,10 +1114,11 @@ function staffSl(shirt = '#e8dfc8', shorts = '#7c6648', prop = 'cargo') {
 }
 
 // ===================== 野生動物＆インムライオン・ボクセルモデル =====================
+const ANIMAL_BASE_CACHE = {};
 const ANIMAL_CACHE = {};
 
-function animalSl(spId) {
-  if (ANIMAL_CACHE[spId]) return ANIMAL_CACHE[spId];
+function animalBaseVox(spId) {
+  if (ANIMAL_BASE_CACHE[spId]) return ANIMAL_BASE_CACHE[spId];
   let m;
   if (spId === 'gazelle') {
     m = vox(14, 7, 13, (x, y, z) => {
@@ -1249,7 +1250,96 @@ function animalSl(spId) {
   } else {
     m = vox(12, 8, 10, () => '#8a6a4a');
   }
-  return ANIMAL_CACHE[spId] = slices2(m, 1);
+  return ANIMAL_BASE_CACHE[spId] = m;
+}
+
+// 3Dボクセルの骨格ポーズ変形（歩行ストライド・疾走ギャロップ・採食首下げ・警戒首上げ/耳広げ・低姿勢ストーキング）
+function deformAnimalVox(base, pose, spId) {
+  if (!pose || pose === 'idle') return base;
+  const bw = base.w, bd = base.d, bh = base.h;
+  const padX = 2, padY = 2, padZ = 3;
+  const w = bw + padX * 2, d = bd + padY * 2, h = bh + padZ;
+  const g = new Array(w * d * h).fill(null);
+  const halfX = bw * 0.5, halfY = (bd - 1) * 0.5;
+  const legZ = Math.max(2, Math.floor(bh * 0.34));
+  const neckX = bw * 0.62;
+  const tailX = Math.max(2, Math.floor(bw * 0.18));
+
+  for (let z = 0; z < bh; z++) {
+    for (let y = 0; y < bd; y++) {
+      for (let x = 0; x < bw; x++) {
+        const col = base.g[(z * bd + y) * bw + x];
+        if (!col) continue;
+        let nx = x + padX, ny = y + padY, nz = z;
+
+        if (pose === 'walk0' || pose === 'walk1') {
+          const phase = pose === 'walk0' ? 1 : -1;
+          if (z <= legZ) {
+            const isFront = x >= halfX;
+            const isRight = y > halfY;
+            const diag = (isFront !== isRight) ? phase : -phase;
+            nx += diag;
+            if (diag > 0 && z <= 1) nz += 1;
+          } else if (x <= tailX) {
+            ny += phase;
+          }
+        } else if (pose === 'run0' || pose === 'run1') {
+          const ext = pose === 'run0';
+          if (z <= legZ) {
+            const isFront = x >= halfX;
+            if (ext) {
+              nx += isFront ? 2 : -2;
+              nz += 1;
+            } else {
+              nx += isFront ? -1 : 1;
+            }
+          } else if (x >= neckX) {
+            nx += ext ? 1 : 0;
+            nz += ext ? 0 : 1;
+          } else if (!ext && x > tailX && x < neckX) {
+            nz += 1; // ギャロップ収縮時の背中アーチ
+          }
+        } else if (pose === 'graze') {
+          // 頭・首を地面へ下げて草を食む／水を飲む仕草
+          if (x >= neckX && z >= Math.floor(bh * 0.28)) {
+            const t = (x - neckX) / Math.max(1, bw - neckX);
+            nz -= Math.round(t * Math.min(5, bh * 0.36));
+            nx += 1;
+          } else if (x <= tailX) {
+            ny += 1; // 尻尾を振る
+          }
+        } else if (pose === 'alert') {
+          // 首を高く上げて警戒（ゾウは耳を大きく広げて威嚇！）
+          if (x >= neckX && z >= Math.floor(bh * 0.32)) {
+            nz += 2;
+            nx -= 1;
+          }
+          if (spId === 'elephant' && x >= bw * 0.58 && x <= bw * 0.82 && Math.abs(y - halfY) >= 3 && z >= 8) {
+            ny += (y > halfY ? 2 : -2);
+          }
+        } else if (pose === 'stalk') {
+          // 肉食獣の低姿勢ストーキング／スイギュウの頭下げ突進姿勢
+          if (z > Math.max(1, Math.floor(bh * 0.22))) {
+            nz -= Math.min(2, Math.floor(bh * 0.14));
+          }
+          if (x >= neckX) nx += 1;
+        }
+
+        if (nx >= 0 && nx < w && ny >= 0 && ny < d && nz >= 0 && nz < h) {
+          g[(nz * d + ny) * w + nx] = col;
+        }
+      }
+    }
+  }
+  return { w, d, h, g };
+}
+
+function animalSl(spId, pose = 'idle') {
+  const key = spId + '|' + (pose || 'idle');
+  if (ANIMAL_CACHE[key]) return ANIMAL_CACHE[key];
+  const base = animalBaseVox(spId);
+  const posed = deformAnimalVox(base, pose, spId);
+  return ANIMAL_CACHE[key] = slices2(posed, 1);
 }
 
 // ===================== 1950年代サファリ車両ボクセルモデル =====================
@@ -3730,15 +3820,20 @@ function updateAnimals(dt) {
     e.animLift = 0;
     e.animStretch = 1;
     e.animSquash = 1;
+    e.animShake = 0;
     e.alertIcon = '';
+    e.pose = 'idle';
 
     const cripMult = (e.limp ? 0.46 : 1.0) * (e.crippled > 0 ? 0.65 : 1.0);
+    const walkPose = () => (Math.floor((e.walk || 0) * 2.5) % 2 === 0 ? 'walk0' : 'walk1');
+    const runPose = () => (Math.floor((e.walk || 0) * 2.2) % 2 === 0 ? 'run0' : 'run1');
 
     // 突進実行中（バッファロー・サイ・ゾウ）
     if (e.charging > 0) {
       e.charging -= dt;
       e.alertIcon = '!!';
-      e.animStretch = 0.92;
+      e.pose = sp.id === 'buffalo' ? 'stalk' : runPose();
+      e.animStretch = 0.94;
       spawnRunDust(e, dt, 1.4);
       const nx = e.x + e.chargeVx * dt, ny = e.y + e.chargeVy * dt;
       if (!isSolid(W, nx, ny)) { e.x = nx; e.y = ny; }
@@ -3748,11 +3843,12 @@ function updateAnimals(dt) {
       continue;
     }
 
-    // 突進予兆（赤い予兆ライン＋地面を掻くモーション）
+    // 突進予兆（赤い予兆ライン＋地面を掻く・耳を広げる威嚇モーション）
     if (e.chargePrep > 0) {
       e.chargePrep -= dt;
       e.alertIcon = '!!';
-      e.animSquash = 0.86 + Math.sin(G.t * 32) * 0.06;
+      e.pose = sp.id === 'elephant' ? 'alert' : 'stalk';
+      e.animSquash = 0.88 + Math.sin(G.t * 32) * 0.05;
       e.animShake = 0.7;
       spawnRunDust(e, dt, 1.0);
       if (e.chargePrep <= 0) {
@@ -3769,13 +3865,11 @@ function updateAnimals(dt) {
     if (e.alert >= 0.78 && (e.state === 'graze' || e.state === 'drink' || e.state === 'alert')) {
       if (sp.diet === 'herb') {
         if (dToP < 95) {
-          // 至近距離で驚いた→パニック暴走！
           e.state = 'panic';
           e.panicT = rnf(5.5, 9.0);
           e.fleeT = rnf(13, 19);
           propagateHerdReaction(e, 'panic', P.e.x, P.e.y, 240);
         } else if (!canSee && canSmell && e.temper === 'cautious') {
-          // 匂いだけ察知→そっと風上と逆へ離脱（ステルス退避）
           e.state = 'sneak';
           e.fleeT = rnf(8, 13);
           propagateHerdReaction(e, 'alert', e.investX, e.investY, 180);
@@ -3798,15 +3892,13 @@ function updateAnimals(dt) {
         e.state = dToP < 110 ? 'aggro' : 'stalk';
         e.target = 'player';
       } else {
-        // ハイエナ等
         e.state = (R() < sp.aggro || e.hp < e.maxHp) ? 'stalk' : 'flee';
         e.fleeT = 10;
       }
     }
 
-    // ===================== 各ステートの行動とモーション =====================
+    // ===================== 各ステートの行動と自然なモーション =====================
     if (e.state === 'panic') {
-      // パニック暴走：高速・盲目的・衝突すると大惨事！
       e.alertIcon = '!!';
       e.panicT -= dt;
       e.fleeT -= dt;
@@ -3814,18 +3906,16 @@ function updateAnimals(dt) {
       if (e.jinkT <= 0) {
         e.jinkT = rnf(0.55, 1.3);
         const away = Math.atan2(e.y - P.e.y, e.x - P.e.x);
-        // 盲目的にジグザグ・時としてプレイヤー方向へ逸れる恐怖
         e.jinkDir = away + rnf(-1.05, 1.05);
       }
       const pSpd = sp.runSpd * 1.24 * cripMult;
       const moved = moveAnimal(e, e.jinkDir, pSpd, dt, true);
       if (!moved) e.jinkDir += rnf(1.2, 2.2) * (R() < 0.5 ? 1 : -1);
-      // 跳躍モーション（ガゼルはプロンキング、他も激しい上下動）
+      e.pose = runPose();
       e.animLift = sp.id === 'gazelle'
-        ? Math.abs(Math.sin(e.walk * 6.5)) * 6.5
-        : Math.abs(Math.sin(e.walk * 7.5)) * 2.8;
+        ? Math.abs(Math.sin(e.walk * 6.5)) * 7.2
+        : Math.abs(Math.sin(e.walk * 7.5)) * 3.0;
       spawnRunDust(e, dt, 1.3);
-      // 暴走動物との衝突判定（質量に応じた大ダメージ＋ノックバック）
       checkStampedeCollision(e);
       if (e.panicT <= 0) {
         e.state = 'flee';
@@ -3841,9 +3931,10 @@ function updateAnimals(dt) {
       }
       const away = Math.atan2(e.y - P.e.y, e.x - P.e.x) + e.jinkDir;
       moveAnimal(e, away, sp.runSpd * cripMult, dt, true);
+      e.pose = runPose();
       e.animLift = sp.id === 'gazelle'
-        ? Math.abs(Math.sin(e.walk * 6)) * 5.2
-        : Math.abs(Math.sin(e.walk * 7)) * 1.8;
+        ? Math.abs(Math.sin(e.walk * 6)) * 5.8
+        : Math.abs(Math.sin(e.walk * 7)) * 2.0;
       spawnRunDust(e, dt, 0.85);
       if (e.fleeT <= 0 && dToP > 320) {
         e.state = 'graze';
@@ -3855,30 +3946,32 @@ function updateAnimals(dt) {
       e.fleeT -= dt;
       const away = Math.atan2(e.y - e.investY, e.x - e.investX);
       moveAnimal(e, away, sp.spd * 0.92 * cripMult, dt, false);
-      e.animStretch = 1.08;
+      e.pose = walkPose();
+      e.animStretch = 1.05;
       if (e.fleeT <= 0 && dToP > 260) {
         e.state = 'graze';
         e.homeX = e.x; e.homeY = e.y;
       }
     } else if (e.state === 'alert') {
-      // 首を高く上げて音・匂い・視線の先を警戒
+      // 首を高く上げ、左右を見回しながら匂い・音・視線の先を警戒
       e.alertIcon = '?';
-      e.animStretch = 1.18;
+      e.pose = 'alert';
+      e.animStretch = 1.12;
       e.stateT -= dt;
-      const lookA = Math.atan2(e.investY - e.y, e.investX - e.x);
-      e.face += angDiff(e.face, lookA) * Math.min(1, dt * 5);
+      const lookA = Math.atan2(e.investY - e.y, e.investX - e.x) + Math.sin(G.t * 2.6 + e.herdId) * 0.35;
+      e.face += angDiff(e.face, lookA) * Math.min(1, dt * 4.5);
       if (e.stateT <= 0 && e.alert < 0.35) e.state = 'graze';
     } else if (e.state === 'threat') {
-      // バッファロー・サイ・ゾウの威嚇ディスプレイ（頭を振り地面を掻く）
+      // スイギュウは頭を下げ角を突き出し、ゾウは耳を大きく広げて威嚇！
       e.alertIcon = '!!';
       e.threatT -= dt;
       const ta = Math.atan2(P.e.y - e.y, P.e.x - e.x);
       e.face = ta;
-      e.animStretch = 1.12;
+      e.pose = sp.id === 'elephant' ? 'alert' : 'stalk';
+      e.animStretch = sp.id === 'elephant' ? 1.12 : 1.0;
       e.animShake = 0.65;
       spawnRunDust(e, dt, 0.7);
       if (dToP > 240 && e.hp === e.maxHp) {
-        // 距離を取れば威嚇で済むこともある
         e.state = 'alert'; e.stateT = 2.0;
       } else if (e.threatT <= 0) {
         e.state = 'aggro';
@@ -3886,7 +3979,8 @@ function updateAnimals(dt) {
     } else if (e.state === 'stalk') {
       // 肉食獣（ライオン・ヒョウ・ハイエナ）の低姿勢ストーキング＆包囲
       e.alertIcon = '!';
-      e.animSquash = 0.80;
+      e.pose = 'stalk';
+      e.animSquash = 0.88;
       const tgt = pickAnimalTarget(e, sp);
       const td = hyp(tgt.x - e.x, tgt.y - e.y);
       const ta = Math.atan2(tgt.y - e.y, tgt.x - e.x);
@@ -3914,32 +4008,52 @@ function updateAnimals(dt) {
         ftxt(e.x, e.y, '突進予兆！', '#ff6050');
       } else if (td > sp.hr + 12) {
         moveAnimal(e, ta, sp.runSpd * 0.92 * cripMult, dt, true);
+        e.pose = runPose();
+        if (sp.id === 'leopard' && td < 65) e.animLift = Math.abs(Math.sin(e.walk * 6)) * 4.5;
         spawnRunDust(e, dt, 0.7);
       } else if (e.atkCd <= 0) {
         e.atkCd = sp.rate || 1.1;
+        e.pose = 'alert';
         applyAnimalDamageToTarget(tgt, sp.dmg, sp.n, sp.mass >= 250, ta);
       }
-      // 遠すぎると追跡解除
       if (td > 440 && e.hp === e.maxHp) { e.state = 'graze'; e.alert = 0.2; }
     } else {
-      // 平常時の生態サイクル（採食 ⇔ 水飲み場移動、ハイエナは血の匂いへ寄る）
+      // 平常時の生態サイクル（立ち止まって首を下げて採食 ⇔ 時々顔を上げて周囲確認 ⇔ ゆっくり移動・水飲み）
       const bloodScent = sp.diet === 'scav' && typeof sampleScentAt === 'function' ? sampleScentAt(W, e.x, e.y, 'blood') : 0;
       if (bloodScent > 0.15) {
         moveAnimal(e, W.windAng + Math.PI, sp.spd * 0.72 * cripMult, dt, false);
+        e.pose = 'graze'; // 鼻を地面につけて血臭を辿る
       } else if (isDrinkTime && e.wh && sp.diet === 'herb') {
         const dw = hyp(e.x - e.wh.x, e.y - e.wh.y);
         if (dw > e.wh.r + 24) {
           moveAnimal(e, Math.atan2(e.wh.y - e.y, e.wh.x - e.x), sp.spd * 0.52 * cripMult, dt, false);
+          e.pose = walkPose();
         } else {
-          e.animSquash = 0.90; // 水飲み姿勢
+          // 水辺で首を下げて水を飲む（時々顔を上げて警戒）
+          e.face = Math.atan2(e.wh.y - e.y, e.wh.x - e.x);
+          e.pose = (Math.sin(G.t * 0.6 + e.herdId) > 0.72) ? 'alert' : 'graze';
         }
       } else {
-        const dg = hyp(e.goalX - e.x, e.goalY - e.y);
-        if (dg < 16 || R() < 0.006) {
-          e.goalX = clamp(e.homeX + rnf(-150, 150), 48, W.mwp - 48);
-          e.goalY = clamp(e.homeY + rnf(-150, 150), 48, W.mhp - 48);
+        e.grazePauseT = (e.grazePauseT || 0) - dt;
+        if (e.grazePauseT > 0) {
+          // 立ち止まって採食中（ガゼル・シマウマは時々顔を上げて見張りチェック！）
+          if (sp.diet === 'herb') {
+            const lookUp = Math.sin(G.t * 0.9 + (e.sentinel ? 1.5 : 0) + e.herdId * 2.1) > (e.sentinel ? 0.35 : 0.78);
+            e.pose = lookUp ? 'alert' : 'graze';
+            if (lookUp) e.face += Math.sin(G.t * 2.1 + e.herdId) * 0.5 * dt;
+          } else {
+            e.pose = 'idle';
+          }
         } else {
-          moveAnimal(e, Math.atan2(e.goalY - e.y, e.goalX - e.x), sp.spd * 0.40 * cripMult, dt, false);
+          const dg = hyp(e.goalX - e.x, e.goalY - e.y);
+          if (dg < 16 || R() < 0.008) {
+            e.grazePauseT = rnf(2.5, 6.5);
+            e.goalX = clamp(e.homeX + rnf(-150, 150), 48, W.mwp - 48);
+            e.goalY = clamp(e.homeY + rnf(-150, 150), 48, W.mhp - 48);
+          } else {
+            moveAnimal(e, Math.atan2(e.goalY - e.y, e.goalX - e.x), sp.spd * 0.40 * cripMult, dt, false);
+            e.pose = walkPose();
+          }
         }
       }
     }
@@ -4142,8 +4256,11 @@ function updateInmuLion(e, dt) {
     showRadio(newPhase === 2 ? RADIO_LINES.inmu_p2 : RADIO_LINES.inmu_p3);
   }
 
+  e.animLift = 0; e.animStretch = 1; e.animSquash = 1; e.animShake = 0; e.pose = 'idle';
   if (e.charging > 0) {
     e.charging -= dt;
+    e.pose = Math.floor((e.walk || 0) * 2.2) % 2 === 0 ? 'run0' : 'run1';
+    e.animLift = Math.sin(clamp(e.charging / 0.85, 0, 1) * Math.PI) * 14;
     spawnRunDust(e, dt, 1.8);
     const nx = e.x + e.chargeVx * dt, ny = e.y + e.chargeVy * dt;
     if (!isSolid(W, nx, ny)) { e.x = nx; e.y = ny; }
@@ -4155,7 +4272,9 @@ function updateInmuLion(e, dt) {
 
   if (e.chargePrep > 0) {
     e.chargePrep -= dt;
+    e.pose = 'stalk';
     e.animSquash = 0.84;
+    e.animShake = 0.8;
     if (e.chargePrep <= 0) {
       const spd = (e.phase === 3 ? 210 : 175) * (e.limp ? 0.62 : 1);
       e.chargeVx = Math.cos(e.face) * spd;
@@ -4174,6 +4293,7 @@ function updateInmuLion(e, dt) {
   e.roarCd -= dt;
   if (e.phase >= 2 && e.roarCd <= 0 && td < 210) {
     e.roarCd = e.phase === 3 ? 8.5 : 12.0;
+    e.pose = 'alert';
     sfx('roar', true);
     shake = Math.max(shake, 14);
     W.tele.push({ kind: 'circle', x: e.x, y: e.y, r: 165, life: 0.75, maxLife: 0.75 });
@@ -4192,6 +4312,7 @@ function updateInmuLion(e, dt) {
   if (e.leapCd <= 0 && td < 230 && td > 45) {
     e.leapCd = e.phase === 3 ? 3.2 : e.phase === 2 ? 4.4 : 5.6;
     e.chargePrep = e.phase === 3 ? 0.65 : 0.85;
+    e.pose = 'stalk';
     W.tele.push({
       kind: 'line', x: e.x, y: e.y,
       x2: e.x + Math.cos(ta) * 200, y2: e.y + Math.sin(ta) * 200,
@@ -4204,8 +4325,12 @@ function updateInmuLion(e, dt) {
   const moveSpd = (e.phase === 3 ? sp.runSpd * 0.95 : sp.spd * 1.2) * (e.limp ? 0.6 : 1);
   if (td > sp.hr + 16) {
     moveAnimal(e, ta, moveSpd, dt, true);
+    e.pose = e.phase === 3
+      ? (Math.floor((e.walk || 0) * 2.2) % 2 === 0 ? 'run0' : 'run1')
+      : (Math.floor((e.walk || 0) * 2.4) % 2 === 0 ? 'walk0' : 'walk1');
   } else if (e.atkCd <= 0) {
     e.atkCd = e.phase === 3 ? 0.72 : 1.05;
+    e.pose = 'alert';
     applyAnimalDamageToTarget(tgt, sp.dmg * (e.phase === 3 ? 1.25 : 1), sp.n, true, ta, 1.25);
   }
 }
@@ -4695,10 +4820,10 @@ function renderTopDown(now) {
         lx.save();
         lx.translate(rnd(o.X + shX), rnd(o.Y - bob));
         lx.scale(1 / Math.sqrt(sy), sy);
-        drawStack(lx, animalSl(e.sp), 0, 0, e.face + camA);
+        drawStack(lx, animalSl(e.sp, e.pose), 0, 0, e.face + camA);
         lx.restore();
       } else {
-        drawStack(lx, animalSl(e.sp), rnd(o.X + shX), rnd(o.Y - bob), e.face + camA);
+        drawStack(lx, animalSl(e.sp, e.pose), rnd(o.X + shX), rnd(o.Y - bob), e.face + camA);
       }
       if (e.flash > 0) {
         lx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -5068,7 +5193,7 @@ function renderFirstPerson(now) {
   for (const e of W.ents) {
     if (e.hp <= 0) continue;
     const gH = getElev(W, e.x, e.y) + (e.animLift || 0);
-    pushEnt(e.x, e.y, () => fpDrawSprite(animalSl(e.sp), e.x, e.y, e.face, gH, e.flash > 0 ? 1 : 0));
+    pushEnt(e.x, e.y, () => fpDrawSprite(animalSl(e.sp, e.pose), e.x, e.y, e.face, gH, e.flash > 0 ? 1 : 0));
   }
   for (const c of G.crew) {
     if (c.dead || !c.e || P.inVehicle) continue;
