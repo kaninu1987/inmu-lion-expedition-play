@@ -112,7 +112,8 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
 #hpfill{display:block;height:100%;background:linear-gradient(90deg,#a82a1e,#d95236);width:100%}
 #hptxt{position:absolute;inset:0;font-size:11px;line-height:13px;text-align:center;text-shadow:0 1px 0 #000}
 #stbar{height:5px;background:#1b2214;border:1px solid #415230;border-radius:2px;overflow:hidden}
-#stfill{display:block;height:100%;background:#86bd5a;width:100%}
+#stfill{display:block;height:100%;background:#86bd5a;width:100%;transition:background .2s}
+#stfill.exhausted{background:#e0382e!important;box-shadow:0 0 8px #ff4030}
 #gunHud{font-size:13px;color:#ffe4b0;line-height:1.35}
 #packHud{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.3}
 
@@ -127,6 +128,8 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
   display:grid;grid-template-columns:repeat(3,56px);gap:6px;z-index:4;
 }
 #btns button{border-radius:50%;width:56px;height:56px;padding:0;font-size:12px;background:#2b1e15c8}
+#btns button.on{background:#1f4860e8;border-color:#88d8ff;color:#e8f8ff}
+#btns #bAim.on{background:#6e3218e8;border-color:#ffbe68;color:#fff4d8}
 #btns #bAct{background:#7d3f1dc8;border-color:var(--acc)}
 #btns #bFire{background:#8b1e18d8;border-color:#ff9470;font-size:14px}
 @media (hover:hover) and (pointer:fine){#btns{display:none}}
@@ -275,14 +278,15 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
 
 <div id="btns">
   <button id="bCrouch">屈む</button>
-  <button id="bAsh">灰風</button>
+  <button id="bFocus">集中</button>
+  <button id="bAim">狙う</button>
   <button id="bCock">ｺｯｸ</button>
-  <button id="bHeal">救急</button>
   <button id="bAct">調べる</button>
   <button id="bRel">装填</button>
-  <button id="bOrd">指示</button>
+  <button id="bHeal">救急</button>
   <button id="bDodge">回避</button>
   <button id="bFire" hidden>撃つ</button>
+  <button id="bOrd">指示</button>
 </div>
 
 <div id="toast"></div>
@@ -297,7 +301,7 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
     <h1>インムライオン調査隊</h1>
     <p class="subtitle">〜 百獣を超えた謎の生命体 〜</p>
     <p>1952年、英領東アフリカ。前哨基地「ムワンザ」でプロハンターと現地人スタッフを雇い、起伏に富んだ広大なサバンナへ踏み込め。</p>
-    <p class="mut">風と匂い・音を読み、丘と草むらを使って有利な位置から獲物を仕留めよ。風弾道・骨と臓器の貫通破壊・X線キルカムを搭載。王立博物学協会の調査か闇マーケットかを選び、「禁断の谷」の幻獣に挑め。</p>
+    <p class="mut">足を止めて感覚を集中し、風・匂い・音・痕跡の向きを読み解け。エイムで主観ズーム狙撃し、風弾道・骨と臓器の貫通破壊・X線キルカムで獲物を仕留めよ。</p>
     <div class="row titleRow">
       <label class="lbl">隊長名：<input id="nm" maxlength="10" value="ハリスン" aria-label="隊長名"></label>
       <button id="reroll">変更</button>
@@ -308,7 +312,7 @@ button.ok{background:#2d5628;border-color:#72b85c;color:#ecffe8}
       <button id="cont" hidden>つづきから再開</button>
       <button id="titleTips">サファリ手引き</button>
     </div>
-    <p class="mut keys">操作：WASD移動 / 左クリック射撃 / <b>P</b> 主観視点(FPS) / <b>F</b>(右クリック) サイト構え / <b>Space</b> 息止め / <b>Ctrl</b> しゃがみ / <b>Y</b> 灰で風向確認 / <b>C</b> ボルト操作 / <b>B</b> 二連切替 / <b>R</b> 装填 / <b>Shift</b> 回避 / <b>E</b> 調べる・解体・乗降 / <b>O</b> 戦術指示 / <b>1-4</b> 武器切替</p>
+    <p class="mut keys">操作：WASD移動 / <b>Shift長押し</b> 走る(短押し回避) / <b>Y</b> 感覚集中(風・匂い・音・痕跡向き) / <b>F・右クリック</b> 強制FPSエイム / <b>Space</b> 息止め / <b>Ctrl</b> しゃがみ / <b>P</b> 主観切替 / <b>C</b> ボルト / <b>B</b> 二連 / <b>R</b> 装填 / <b>E</b> 調べる・解体 / <b>O</b> 戦術指示</p>
   </div>
 </div>
 
@@ -589,33 +593,28 @@ const TUTORIAL_STEPS = [
   '① ムワンザ前哨基地を歩いて施設を見てみよう（WASD移動 / Pキーで主観視点切替）',
   '② 「酒場・雇用所」に入り（Eキー）、ハンター仲間と現地スタッフ（トラッカー・ポーター）を雇おう',
   '③ 南の「サファリ出発ゲート」から第1区域『ムワンザ草原』へ出撃しよう',
-  '④ 風向き（Yキーで灰テスト・草の揺れ・塵の流れ）を確認し、風下からしゃがみ(Ctrl)で静かに接近して調査(E)または狙撃しよう',
+  '④ 足を止めて Yキー(集中ボタン) で風・匂い・音・足跡の向きを読み、F/右クリック(狙う) の主観ズームで急所を撃とう',
   '⑤ ベースキャンプ（テント）で Eキーを押して街へ帰還し、王立博物学協会 or 闇マーケットで換金しよう',
-  '⑥ 銃器・車両・編成を強化し、第4区域『禁断の谷』で幻獣インムライオンの調査完了または討伐に挑め！'
+  '⑥ 銃器・スコープ・車両・編成を強化し、第4区域『禁断の谷』で幻獣インムライオンの調査完了または討伐に挑め！'
 ];
 
 const TIPS_HTML = `
 <h2>サファリ手引き（1952年版）</h2>
-<h3>1. 風・匂い移流・音響ステルス</h3>
-<p>広大なサバンナでは<strong>有利な風下ポジションを取るまでが勝負</strong>です。風向きは舞い飛ぶ葉・砂塵・揺れる草木、および左上の風向計で確認できます（<b>Yキー</b>で灰を撒いて風の流れを確認可能）。</p>
+<h3>1. 感覚集中モード（Yキー / 集中ボタン）</h3>
+<p>足を止めて発動すると周囲が暗くなり、<strong>匂いの流れ・風向きの流線・動物の物音・足跡や痕跡とその進行方向</strong>だけが鮮明に浮かび上がります（移動すると自動解除）。</p>
 <ul>
-  <li><b>匂いの拡散と移流</b>：主人公や負傷個体から匂いの塊が風下へ流れます。風上に立つと遠距離から匂いで察知されます（トラッカー同行時は微かに可視化）。</li>
-  <li><b>音の伝播</b>：歩行・車両・リロード・発砲音は風下へより遠く届きます。<b>しゃがみ（Ctrl）</b>や丘の稜線・背の高い草むらを使い静かに近づきましょう。</li>
-  <li><b>警戒・密かな退避・パニック暴走</b>：気配に気づいた動物は首を上げて警戒し、そっと離れるか、驚いて<b>パニック暴走</b>します。暴走中のシマウマやスイギュウに衝突されると大ダメージ＆吹き飛ばしを受けるため、<b>Shift回避</b>が重要です！</li>
+  <li><b>風下から接近</b>：風上に立つと匂いと足音が動物へ届き、そっと逃げられたりパニック暴走を起こされます。暴走衝突は大ダメージのため <b>Shift回避</b> で避けましょう。</li>
 </ul>
-<h3>2. 弾道シミュレーション・骨＆臓器破壊・X線キルカム</h3>
+<h3>2. 強制FPVエイム・スコープ装着・スタミナ管理</h3>
 <ul>
-  <li><b>風と重力の弾道</b>：遠距離射撃では横風による弾道ドリフトと重力ドロップが発生します。風向計の横風表示を読み、<b>息止め（Space）＋しゃがみ（Ctrl）</b>で狙撃しましょう。</li>
-  <li><b>骨・臓器単位の貫通破壊</b>：頭蓋骨・脳・頸椎/胸椎・肋骨・肩甲骨・大腿骨・心臓・肺・肝臓・胃腸を3Dモデルで貫通判定します。脳/頸椎は即死、心臓は数秒で絶命、肺/肝臓は失血追跡、脚骨粉砕は永久跛行（突進不能）となります。</li>
-  <li><b>X線キルカム</b>：致命傷や骨格粉砕時に、弾道飛行と体内X線貫通をスローモーション再生します（クリック/Space/Escでスキップ可、手帳から常時/致命のみ/OFF切替可）。</li>
+  <li><b>エイムモード（Fキー / 右クリック / 狙うボタン）</b>：発動中は強制的に主観視点（FPS）となり視野をズームして狙えます。銃砲店で<b>4x光学スコープ</b>をライフルに装着するとさらに高倍率ズーム＆十字目盛りが利用可能です。</li>
+  <li><b>スタミナと手ブレ</b>：エイム中や全力疾走（Shift長押し）はスタミナを消費し、減るほど手ブレが増大します。スタミナが切れると<b>赤ゲージ</b>になり激しく手が震え走れなくなります。しゃがみ静止＞立ち静止＞ゆっくり歩きの順で回復します。</li>
 </ul>
-<h3>3. 1950年代サファリの役割分担と銃器操作</h3>
+<h3>3. 風弾道・骨＆臓器破壊・X線キルカム</h3>
 <ul>
-  <li><b>主観視点（P）</b>・<b>ADS構え（右クリック/F）</b>・<b>コッキング（C）</b>・<b>二連同時切替（B）</b>・<b>戦術スロー指示（O）</b>・<b>救急（H）</b>・<b>照明弾（G）</b>。</li>
-  <li><b>トラッカー</b>（痕跡・ルート・匂い可視化＆調査報酬+35%）、<b>ポーター</b>（積載+10）、<b>ガンベアラー</b>（装填短縮）、<b>スキナー</b>（解体＆闇価値+35%）、<b>キャンプコック</b>（自然回復）。</li>
+  <li><b>骨・臓器単位の貫通判定</b>：横風ドリフトと重力ドロップを考慮して狙撃。脳・頸椎・胸椎は即死、心臓は数秒で絶命、肺/肝臓は失血追跡、脚骨粉砕は永久跛行になります。</li>
+  <li><b>X線キルカム</b>：致命傷や骨格破壊時にスロー弾道＋X線貫通を再生（クリック/Space/Escでスキップ、手帳から切替可）。</li>
 </ul>
-<h3>4. 生態調査（合法）と闇マーケット（密猟）＆インムライオン</h3>
-<p><b>王立博物学協会</b>で調査実績を積んで第2〜第4区域を解放。<b>闇マーケット</b>は高値ですが警戒度（ヒート）上昇に注意。第4区域のインムライオンは3フェーズの猛攻を仕掛けるため、重口径銃と隊員の一斉射撃で挑みましょう！</p>
 `;
 
 const RADIO_LINES = {
@@ -1908,13 +1907,34 @@ function getCrosswind(aimAng) {
   };
 }
 
-// 灰を撒いて風向きを確認する（Yキー）
-function checkWindAsh() {
+// 感覚集中モード切替（足を止めて発動：風向き・匂い・音・足跡とその向きを統合感知）
+function toggleFocus(force) {
+  if (!W || !P || P.down) return;
+  const next = force != null ? !!force : !P.focus;
+  if (next) {
+    if (P.e.moving || P.inVehicle) {
+      toast('足を止めて（降車状態で）感覚集中を発動してください');
+      return;
+    }
+    if (P.ads && typeof setAimMode === 'function') setAimMode(false);
+    P.focus = true;
+    sfx('heart');
+    // 発動時に風向を視覚化する微細な灰・塵も放つ
+    checkWindAsh(true);
+    const ms = ((W.windV || 0) * 0.28).toFixed(1);
+    toast(`感覚集中：風 ${windDirLabel(W.windAng)} ${ms}m/s（匂い・音・痕跡の向きを感知中 / 移動で解除）`);
+  } else {
+    P.focus = false;
+  }
+}
+
+// 灰を撒いて風向きを確認する（感覚集中発動時にも連動）
+function checkWindAsh(silent = false) {
   if (!W || !P || P.down) return;
   const px = P.e.x + Math.cos(P.e.face) * 7;
   const py = P.e.y + Math.sin(P.e.face) * 7;
   const pz = getElev(W, px, py) + (P.crouch ? 5 : 8.5);
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 20; i++) {
     W.windParts.push({
       x: px + rnf(-3, 3), y: py + rnf(-3, 3), z: pz + rnf(-1, 2.5),
       vx: W.windVx * rnf(0.85, 1.25) + rnf(-3, 3),
@@ -1924,9 +1944,10 @@ function checkWindAsh() {
       kind: 'ash', sz: rnf(1.4, 2.6)
     });
   }
-  const ms = ((W.windV || 0) * 0.28).toFixed(1);
-  ftxt(P.e.x, P.e.y, `灰テスト：${windDirLabel(W.windAng)}へ ${ms}m/s`, '#d8e8f8');
-  toast(`風向確認：${windDirLabel(W.windAng)}方向へ風速 ${ms} m/s`);
+  if (!silent) {
+    const ms = ((W.windV || 0) * 0.28).toFixed(1);
+    ftxt(P.e.x, P.e.y, `風向：${windDirLabel(W.windAng)}へ ${ms}m/s`, '#d8e8f8');
+  }
 }
 
 // 匂いパフの放出
@@ -2091,14 +2112,18 @@ function updateWindAndStealth(dt) {
     s.r += (4.8 + W.windV * 0.16) * dt;
   }
 
-  // 4) プレイヤー＆車両の移動騒音
+  // 4) プレイヤー＆車両の移動騒音（走り・歩行・しゃがみ）
   if (!P.down && P.e.moving) {
+    if (P.focus) P.focus = false; // 足を動かすと感覚集中は自動解除
     stepNoiseT -= dt;
     if (stepNoiseT <= 0) {
       const inGrass = W.tallGrass[Math.floor(P.e.y / TS) * W.mw + Math.floor(P.e.x / TS)];
       if (P.inVehicle) {
         stepNoiseT = 0.45;
         emitSound(P.e.x, P.e.y, 260, 'vehicle', true);
+      } else if (P.sprinting) {
+        stepNoiseT = 0.26;
+        emitSound(P.e.x, P.e.y, inGrass ? 128 : 104, 'step', true);
       } else if (P.crouch) {
         stepNoiseT = 0.65;
         emitSound(P.e.x, P.e.y, inGrass ? 26 : 18, 'step', true);
@@ -2114,7 +2139,34 @@ function updateWindAndStealth(dt) {
     stepNoiseT = Math.min(stepNoiseT, 0.12);
   }
 
-  // 5) 音波リングの減衰
+  // 5) 感覚集中モードのスムーズ遷移＆耳を澄ます（周囲の動物の気配・物音を受信）
+  if (P.down || P.inVehicle) P.focus = false;
+  P.focusAmt = clamp((P.focusAmt || 0) + (P.focus ? dt * 3.0 : -dt * 4.0), 0, 1);
+  if (P.focusAmt > 0.25 && W.soundWaves) {
+    for (const e of W.ents) {
+      if (e.hp <= 0) continue;
+      e.listenT = (e.listenT || rnf(0.2, 1.4)) - dt;
+      if (e.listenT > 0) continue;
+      const loudState = e.state === 'panic' || e.state === 'flee' || e.state === 'aggro' || e.charging > 0;
+      e.listenT = loudState ? rnf(0.45, 0.85) : rnf(1.2, 2.2);
+      const d = hyp(e.x - P.e.x, e.y - P.e.y);
+      // 動物→プレイヤーが風下ならより遠くの物音まで聞こえる
+      const toPlayer = Math.atan2(P.e.y - e.y, P.e.x - e.x);
+      const dot = Math.cos(angDiff(toPlayer, W.windAng));
+      const listenRange = (loudState ? 480 : 320) * clamp(1 + dot * 0.32, 0.65, 1.42);
+      if (d < listenRange) {
+        W.soundWaves.push({
+          x: e.x, y: e.y, r: 4, maxR: loudState ? 54 : 30,
+          life: loudState ? 0.95 : 0.75, maxLife: loudState ? 0.95 : 0.75,
+          kind: loudState ? 'animal_loud' : 'animal',
+          sp: e.sp
+        });
+        if (W.soundWaves.length > 36) W.soundWaves.shift();
+      }
+    }
+  }
+
+  // 6) 音波リングの減衰
   for (let i = W.soundWaves.length - 1; i >= 0; i--) {
     const sw = W.soundWaves[i];
     sw.life -= dt;
@@ -2837,17 +2889,45 @@ function gunbearerReloadMult() {
   return Math.max(0.4, 1 - gb * 0.25);
 }
 
-// 呼吸・移動・疲労・しゃがみ・息止めによる照準ブレ計算
+// 強制FPVエイムモード切替（エイム中は強制的に主観視点＋ズーム、解除で元視点へ復帰）
+function setAimMode(on) {
+  if (!P || P.down) return;
+  const next = on == null ? !P.ads : !!on;
+  if (next === P.ads) return;
+  if (next) {
+    if (P.focus) P.focus = false;
+    if (!FPV) {
+      P.aimReturnTop = true;
+      if (typeof fpToggle === 'function') fpToggle(true, true);
+    }
+    P.ads = true;
+  } else {
+    P.ads = false;
+    if (P.aimReturnTop) {
+      P.aimReturnTop = false;
+      if (typeof fpToggle === 'function') fpToggle(false, true);
+    }
+  }
+  const ba = $('bAim');
+  if (ba) ba.classList.toggle('on', !!P.ads);
+}
+
+// 呼吸・移動・スタミナ減少・スタミナ切れ（疲労震え）・しゃがみ・息止めによる照準ブレ計算
 function calcSway(now) {
-  const moving = P.e.moving ? 1.85 : 1.0;
-  const crouch = P.crouch ? 0.50 : 1.0;
-  const fatigue = 1 + (1 - P.stamina / 100) * 1.15;
-  const breath = P.holdBreath ? 0.12 : 1.0;
-  const ads = P.ads ? 0.52 : 1.0;
-  const amp = 0.015 * moving * crouch * fatigue * breath * ads;
+  const moving = P.e.moving ? (P.sprinting ? 2.5 : 1.75) : 1.0;
+  const crouch = P.crouch ? 0.52 : 1.0;
+  const stFrac = clamp((P.stamina || 0) / 100, 0, 1);
+  // スタミナが減るほど手ブレが増大
+  const fatigue = 1 + Math.pow(1 - stFrac, 1.5) * 2.8;
+  // スタミナ切れ時は物凄く手がブレる！
+  const exhMult = P.exhausted ? 2.35 : 1.0;
+  const breath = (P.holdBreath && !P.exhausted) ? 0.16 : 1.0;
+  const ads = P.ads ? 0.58 : 1.0;
+  const amp = 0.015 * moving * crouch * fatigue * exhMult * breath * ads;
+  const tremor = P.exhausted ? Math.sin(now * 16.5) * amp * 0.42 : 0;
   return {
-    x: Math.sin(now * 1.7) * amp + Math.sin(now * 3.9) * amp * 0.35,
-    y: Math.cos(now * 1.25) * amp * 0.9,
+    x: Math.sin(now * 1.7) * amp + Math.sin(now * 3.9) * amp * 0.35 + tremor,
+    y: Math.cos(now * 1.25) * amp * 0.9 + (P.exhausted ? Math.cos(now * 14.2) * amp * 0.38 : 0),
     amp
   };
 }
@@ -2887,8 +2967,11 @@ function startReload() {
   const res = P.ammo[w.id] || 0;
   if (st.mag >= w.mag) return;
   if (res <= 0) {
-    sfx('dry');
-    toast(`${w.cal}の予備弾薬がありません！`);
+    if ((P.dryCd || 0) <= 0) {
+      P.dryCd = 0.85;
+      sfx('dry');
+      toast(`${w.cal}の予備弾薬がありません！`);
+    }
     return;
   }
   P.relT = w.rel * gunbearerReloadMult();
@@ -2949,15 +3032,22 @@ function findTopDownAimHeight(ax, ay, aimAngle, maxRange) {
 
 function firePlayerGun(aimAngle, aimPitch = 0) {
   if (!P || P.down || P.fireCd > 0 || P.relT > 0 || P.cockT > 0) return;
+  if (P.focus) P.focus = false;
   const w = curWeapon(), st = curGunState();
   if (w.type === 'bolt' && st.needCock) {
-    sfx('dry');
-    toast('未コッキング！ Cキーでボルト操作してください');
+    if ((P.dryCd || 0) <= 0) {
+      P.dryCd = 0.85;
+      sfx('dry');
+      toast('未コッキング！ Cキー（またはコックボタン）でボルト操作してください');
+    }
     return;
   }
   if (st.mag <= 0) {
-    sfx('dry');
-    startReload();
+    if ((P.dryCd || 0) <= 0) {
+      P.dryCd = 0.85;
+      sfx('dry');
+      startReload();
+    }
     return;
   }
 
@@ -3253,8 +3343,13 @@ function doMelee() {
 }
 
 function doDodge(mx, my) {
-  if (!P || P.down || P.dodgeCd > 0 || P.inVehicle || P.stamina < 24) return;
-  P.stamina -= 24;
+  if (!P || P.down || P.dodgeCd > 0 || P.inVehicle) return;
+  if (P.exhausted || P.stamina < 24) {
+    toast('スタミナ不足！少し休んで回復してください');
+    return;
+  }
+  P.stamina = Math.max(0, P.stamina - 24);
+  if (P.stamina <= 0) P.exhausted = true;
   P.dodgeT = 0.34;
   P.dodgeCd = 0.95;
   const a = (mx || my) ? Math.atan2(my, mx) : P.e.face;
@@ -4344,7 +4439,7 @@ function fpApplyRecoil(rec) {
   }
 }
 
-function fpToggle(on) {
+function fpToggle(on, silent = false) {
   const was = FPV;
   FPV = on == null ? !FPV : !!on;
   if (FPV && !was) {
@@ -4355,12 +4450,13 @@ function fpToggle(on) {
   if (!FPV && was) {
     camA = camT = fpRot0 || 0;
     P.ads = false;
+    P.aimReturnTop = false;
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
   }
   updateCamButtons();
-  if (was !== FPV) {
+  if (was !== FPV && !silent) {
     toast(FPV
-      ? '主観視点(FPS)：画面クリックでマウス照準 / 右クリック・Fでサイト構え / Spaceで息止め / Pで戻る'
+      ? '主観視点(FPS)：クリックでマウス照準 / F・右クリックでエイム / Spaceで息止め / Pで戻る'
       : '見下ろし2.5D視点へ切替えました');
   }
 }
@@ -4474,45 +4570,13 @@ function renderTopDown(now) {
     lx.fillRect(p[0], p[1], 1.5, 1.5);
   }
 
-  // 痕跡（足跡・糞・血痕・インムライオン爪痕）
+  // 痕跡（通常時は極近距離のみ控えめに表示、感覚集中モードで向き付き発光）
   for (const tr of W.tracks) {
-    if (!hasTracker && tr.kind !== 'blood' && !tr.special && hyp(tr.x - P.e.x, tr.y - P.e.y) > 95) continue;
+    const closeR = hasTracker ? 92 : 52;
+    if (!tr.special && tr.kind !== 'blood' && hyp(tr.x - P.e.x, tr.y - P.e.y) > closeR) continue;
     const p = w2s(tr.x, tr.y, getElev(W, tr.x, tr.y));
-    lx.fillStyle = tr.special ? '#ff3a2a' : tr.kind === 'blood' ? '#c81c22' : tr.surveyed ? '#76b864' : '#ffe082';
-    lx.fillRect(p[0] - 2, p[1] - 2, tr.special ? 5 : 3, tr.special ? 5 : 3);
-    if (!tr.surveyed && (hasTracker || tr.special)) {
-      lx.strokeStyle = tr.special ? 'rgba(255,60,40,0.85)' : 'rgba(255,224,130,0.65)';
-      lx.lineWidth = 1;
-      lx.beginPath(); lx.arc(p[0], p[1], tr.special ? 7 + Math.sin(now * 5) * 2 : 5, 0, TAU); lx.stroke();
-    }
-  }
-
-  // 匂いの移流パフ（トラッカー同行時は濃く、通常時はプレイヤー近傍のみ微かに可視化）
-  if (W.mode === 'safari' && W.scents && W.scents.length) {
-    for (const sc of W.scents) {
-      if (!hasTracker && sc.kind === 'player' && hyp(sc.x - P.e.x, sc.y - P.e.y) > 130) continue;
-      const p = w2s(sc.x, sc.y, getElev(W, sc.x, sc.y) + 2);
-      const fade = clamp(1 - sc.age / sc.maxAge, 0, 1);
-      lx.fillStyle = sc.kind === 'blood'
-        ? `rgba(210,48,48,${fade * (hasTracker ? 0.16 : 0.08)})`
-        : `rgba(145,215,255,${fade * (hasTracker ? 0.14 : 0.06)})`;
-      lx.beginPath();
-      lx.arc(p[0], p[1], sc.r * 0.65, 0, TAU);
-      lx.fill();
-    }
-  }
-
-  // 音響伝播リング
-  if (W.soundWaves && W.soundWaves.length) {
-    for (const sw of W.soundWaves) {
-      const p = w2s(sw.x, sw.y, getElev(W, sw.x, sw.y) + 2);
-      const al = clamp(sw.life / sw.maxLife, 0, 1) * 0.42;
-      lx.strokeStyle = sw.kind === 'shot' ? `rgba(255,205,110,${al})` : `rgba(210,230,255,${al * 0.7})`;
-      lx.lineWidth = sw.kind === 'shot' ? 1.5 : 1;
-      lx.beginPath();
-      lx.arc(p[0], p[1], sw.r, 0, TAU);
-      lx.stroke();
-    }
+    lx.fillStyle = tr.special ? '#ff3a2a' : tr.kind === 'blood' ? '#b81c22' : tr.surveyed ? '#689858' : 'rgba(225,205,140,0.68)';
+    lx.fillRect(p[0] - 1.5, p[1] - 1.5, tr.special ? 4 : 2.5, tr.special ? 4 : 2.5);
   }
 
   // 赤い予兆ライン・衝撃波範囲
@@ -4722,10 +4786,109 @@ function renderTopDown(now) {
     lx.globalCompositeOperation = 'source-over';
   }
 
+  // 感覚集中モード（視野が暗くなり、匂い・風向き・音・足跡とその向きだけが浮かび上がる）
+  const fa = P.focusAmt || 0;
+  if (W.mode === 'safari' && fa > 0.02) {
+    lx.setTransform(Q, 0, 0, Q, 0, 0);
+    lx.fillStyle = `rgba(4, 7, 16, ${fa * 0.66})`;
+    lx.fillRect(0, 0, LW, LH);
+
+    // 1) 風向きの流線（光る風の筋）
+    const wAng = (W.windAng || 0) + camA;
+    const wCos = Math.cos(wAng), wSin = Math.sin(wAng);
+    const wSpd = Math.max(12, W.windV || 16);
+    lx.strokeStyle = `rgba(150, 220, 255, ${fa * 0.52})`;
+    lx.lineWidth = 1.2;
+    for (let i = 0; i < 16; i++) {
+      const seedX = ((i * 73.1 + now * wCos * wSpd * 2.2) % LW + LW) % LW;
+      const seedY = ((i * 49.7 + now * wSin * wSpd * 2.2) % LH + LH) % LH;
+      const len = 14 + (W.windSpd || 1) * 14;
+      lx.beginPath();
+      lx.moveTo(seedX - wCos * len * 0.5, seedY - wSin * len * 0.5);
+      lx.lineTo(seedX + wCos * len * 0.5, seedY + wSin * len * 0.5);
+      lx.stroke();
+      // 矢尻
+      lx.fillStyle = `rgba(180, 235, 255, ${fa * 0.7})`;
+      lx.fillRect(seedX + wCos * len * 0.5 - 1, seedY + wSin * len * 0.5 - 1, 2, 2);
+    }
+
+    // 2) 匂いの移流パフ（青＝プレイヤー臭、赤＝血臭）
+    if (W.scents && W.scents.length) {
+      for (const sc of W.scents) {
+        if (!inV(sc.x, sc.y)) continue;
+        const p = w2s(sc.x, sc.y, getElev(W, sc.x, sc.y) + 2);
+        const fade = clamp(1 - sc.age / sc.maxAge, 0, 1) * fa;
+        lx.fillStyle = sc.kind === 'blood'
+          ? `rgba(255, 58, 68, ${fade * 0.30})`
+          : `rgba(110, 215, 255, ${fade * 0.28})`;
+        lx.beginPath();
+        lx.arc(p[0], p[1], sc.r * 0.7, 0, TAU);
+        lx.fill();
+      }
+    }
+
+    // 3) 音響リップル（動物の物音・パニック・銃声）
+    if (W.soundWaves && W.soundWaves.length) {
+      for (const sw of W.soundWaves) {
+        const p = w2s(sw.x, sw.y, getElev(W, sw.x, sw.y) + 2);
+        const al = clamp(sw.life / sw.maxLife, 0, 1) * fa * 0.9;
+        lx.strokeStyle = (sw.kind === 'animal_loud' || sw.kind === 'shot')
+          ? `rgba(255, 110, 75, ${al})`
+          : sw.kind === 'animal'
+            ? `rgba(255, 224, 115, ${al})`
+            : `rgba(165, 220, 255, ${al * 0.75})`;
+        lx.lineWidth = (sw.kind === 'animal_loud' || sw.kind === 'shot') ? 1.8 : 1.2;
+        lx.beginPath();
+        lx.arc(p[0], p[1], sw.r, 0, TAU);
+        lx.stroke();
+      }
+    }
+
+    // 4) 足跡・痕跡とその進行方向矢印（くっきり発光）
+    const trRange = hasTracker ? 420 : 280;
+    for (const tr of W.tracks) {
+      if (hyp(tr.x - P.e.x, tr.y - P.e.y) > trRange && !tr.special) continue;
+      if (!inV(tr.x, tr.y)) continue;
+      const p = w2s(tr.x, tr.y, getElev(W, tr.x, tr.y) + 1);
+      const col = tr.special ? '#ff4638' : tr.kind === 'blood' ? '#ff3a48' : tr.surveyed ? '#80f090' : '#ffe878';
+      lx.save();
+      lx.globalAlpha = fa * 0.95;
+      lx.fillStyle = col;
+      lx.strokeStyle = col;
+      lx.lineWidth = 1.3;
+      lx.beginPath();
+      lx.arc(p[0], p[1], tr.special ? 4.5 : 2.6, 0, TAU);
+      lx.fill();
+      if (typeof tr.dir === 'number') {
+        const da = tr.dir + camA;
+        const dx = Math.cos(da), dy = Math.sin(da);
+        const ax = p[0] + dx * 9, ay = p[1] + dy * 9;
+        lx.beginPath();
+        lx.moveTo(p[0], p[1]);
+        lx.lineTo(ax, ay);
+        lx.lineTo(ax - dx * 3.5 - dy * 2.4, ay - dy * 3.5 + dx * 2.4);
+        lx.moveTo(ax, ay);
+        lx.lineTo(ax - dx * 3.5 + dy * 2.4, ay - dy * 3.5 - dx * 2.4);
+        lx.stroke();
+      }
+      lx.restore();
+    }
+  }
+
   // 低解像度バッファを鮮明にスクリーンへ拡大描画
   lx.setTransform(1, 0, 0, 1, 0, 0);
   sx.imageSmoothingEnabled = false;
   sx.drawImage(low, 0, 0, low.width * PX / Q * DPR, low.height * PX / Q * DPR);
+
+  // 感覚集中モードの画面外周ビネット
+  if (W.mode === 'safari' && fa > 0.02) {
+    sx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const vg = sx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.24, CW / 2, CH / 2, Math.max(CW, CH) * 0.65);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, `rgba(2,5,12,${fa * 0.62})`);
+    sx.fillStyle = vg;
+    sx.fillRect(0, 0, CW, CH);
+  }
 
   drawScreenOverlay(now);
 }
@@ -4737,7 +4900,7 @@ function buildFpMap() {
   const PH = new Uint8Array(N), PI = new Uint16Array(N);
   const ps = [];
   for (const p of W.props) {
-    if (!p.img) continue;
+    if (!p.img || p.kind === 'tallgrass') continue; // 草むらはレイマーチから除外しスプライト描画でチラつきを完全防止
     const m = fpModel(p.img);
     if (!m) continue;
     const ox = p.x | 0, oy = p.y | 0;
@@ -4774,10 +4937,13 @@ function renderFirstPerson(now) {
 
   const M = buildFpMap();
   const buf = FPBF.buf, zb = FPBF.z;
+  zb.fill(1e9);
   const mw = M.mw, mh = M.mh, TH = W.TH, PH = M.PH, PI = M.PI, GD = W.GD;
 
   const w = curWeapon();
-  const zoom = P.ads ? (w.zoom || 1.5) : 1.0;
+  const hasScope = !!(w.scope || (P.scopes && P.scopes[w.id]));
+  const aimZoom = P.ads ? (w.zoom || 1.65) * (hasScope && !w.scope ? 1.55 : 1.0) : 1.0;
+  const zoom = aimZoom;
   const sway = calcSway(now);
   const yaw = FPY + sway.x;
   const pitch = FPPITCH + sway.y;
@@ -4817,7 +4983,7 @@ function renderFirstPerson(now) {
     return fpk(r, g, b);
   };
 
-  // Voxel Space レイマーチング（起伏ハイトマップ TH + 立体プロップ PH）
+  // Voxel Space レイマーチング（起伏ハイトマップ TH + 透過オーバーハング対応立体プロップ PH）
   for (let c = 0; c < RW; c++) {
     const o = (c + 0.5 - RW / 2) / F;
     const rdx = dx + rx * o, rdy = dy + ry * o;
@@ -4839,38 +5005,66 @@ function renderFirstPerson(now) {
       if (yt < clip) {
         if (ph === 0) {
           const v = shadeCol(cell >= 0 ? GD[cell] : 0xff405060, z);
-          for (let y = yt, j = yt * RW + c; y < clip; y++, j += RW) { buf[j] = v; zb[j] = z; }
+          for (let y = yt, j = yt * RW + c; y < clip; y++, j += RW) {
+            if (zb[j] > z) { buf[j] = v; zb[j] = z; }
+          }
+          clip = yt;
         } else {
           const entry = M.ps[PI[cell] - 1], m = entry.m;
           const base = (iy - entry.oy) * m.w + (ix - entry.ox), st = m.st, mh1 = m.h - 1;
           const gCol = shadeCol(GD[cell], z);
+          let allOpaque = true;
           for (let y = yt, j = yt * RW + c; y < clip; y++, j += RW) {
+            if (zb[j] <= z) continue;
             const worldZ = E + (hor - y - 0.5) / s;
             if (worldZ < entry.baseElev) {
               buf[j] = gCol;
+              zb[j] = z;
             } else {
               let vz = (worldZ - entry.baseElev) | 0;
               if (vz < 0) vz = 0; else if (vz > mh1) vz = mh1;
-              buf[j] = shadeCol(m.c[vz * st + base] || 0xff282420, z);
+              const mv = m.c[vz * st + base];
+              if (mv) {
+                buf[j] = shadeCol(mv, z);
+                zb[j] = z;
+              } else {
+                // 空洞・庇の下・樹冠の下は透過させ、奥の壁・扉・景色を正しく描画！
+                allOpaque = false;
+              }
             }
-            zb[j] = z;
           }
+          if (allOpaque) clip = yt;
         }
-        clip = yt;
       }
-      z += z < 26 ? 0.6 : z * 0.028;
+      z += z < 36 ? 0.44 : z < 110 ? 0.92 : z * 0.025;
     }
-    for (let y = 0, j = c; y < clip; y++, j += RW) { buf[j] = SKY[y]; zb[j] = 1e9; }
+    for (let y = 0, j = c; y < clip; y++, j += RW) {
+      if (zb[j] >= 1e8) buf[j] = SKY[y];
+    }
   }
 
   FPS0 = { RW, RH, F, hor, E, px, py, dx, dy, rx, ry, zf, shadeCol, buf, zb, yaw };
 
-  // 立っているボクセル実体（動物・隊員・車両・風塵）を奥から手前へZバッファ付き描画
+  // 立っているボクセル実体（動物・隊員・車両・草むら・風塵）を奥から手前へZバッファ付き描画
   const ents = [];
   const pushEnt = (x, y, fn) => {
     const vx = x - px, vy = y - py, zz = vx * dx + vy * dy;
     if (zz > 3 && zz < zf) ents.push({ zz, fn });
   };
+  // 近傍の背の高い草むらを透過Zバッファ付きスプライトで描画（チラつき解消）
+  for (const pr of W.props) {
+    if (pr.kind !== 'tallgrass' || !pr.img) continue;
+    const gx = pr.x + pr.img.w / 2, gy = pr.y + pr.img.d / 2;
+    const vx = gx - px, vy = gy - py;
+    const zz = vx * dx + vy * dy;
+    if (zz > 5 && zz < 195 && Math.abs(vx * rx + vy * ry) < zz * 0.95 + 16) {
+      const sl = propSl(pr.img);
+      if (sl) {
+        const gEl = getElev(W, gx, gy);
+        ents.push({ zz, fn: () => fpDrawSprite(sl, gx, gy, 0, gEl, 0) });
+      }
+    }
+  }
   for (const e of W.ents) {
     if (e.hp <= 0) continue;
     const gH = getElev(W, e.x, e.y) + (e.animLift || 0);
@@ -4903,8 +5097,105 @@ function renderFirstPerson(now) {
   sx.imageSmoothingEnabled = false;
   sx.drawImage(FPBF.c, 0, 0, cv.width, cv.height);
 
+  if (W.mode === 'safari' && (P.focusAmt || 0) > 0.02) drawFocusOverlayFPV(now);
   drawFpGunAndSight(now);
   drawScreenOverlay(now);
+}
+
+// 主観視点（FPS）用 感覚集中モードオーバーレイ（視野暗転＋匂い・風・音・痕跡＆向き）
+function drawFocusOverlayFPV(now) {
+  const fa = P.focusAmt || 0;
+  const S = FPS0;
+  if (!S || fa <= 0.02) return;
+  sx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  // 視野を暗く落とす＋周辺ビネット
+  sx.fillStyle = `rgba(4, 8, 16, ${fa * 0.56})`;
+  sx.fillRect(0, 0, CW, CH);
+  const vg = sx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.2, CW / 2, CH / 2, Math.max(CW, CH) * 0.62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, `rgba(2,4,10,${fa * 0.65})`);
+  sx.fillStyle = vg;
+  sx.fillRect(0, 0, CW, CH);
+
+  const sxScale = CW / S.RW, syScale = CH / S.RH;
+  const proj = (x, y, h) => {
+    const p = fpProj(x, y, h);
+    return p ? { x: p.x * sxScale, y: p.y * syScale, s: p.s * sxScale, zz: p.zz } : null;
+  };
+
+  // 1) 風向の流線（視界を横切る光の筋）
+  const relWind = angDiff(W.windAng || 0, S.yaw);
+  const wxDir = Math.sin(relWind), wyDir = Math.cos(relWind) * 0.25;
+  sx.strokeStyle = `rgba(155, 225, 255, ${fa * 0.48})`;
+  sx.lineWidth = 1.6;
+  for (let i = 0; i < 14; i++) {
+    const px0 = ((i * 97 + now * wxDir * (W.windV || 16) * 8) % CW + CW) % CW;
+    const py0 = ((i * 61 + now * wyDir * 40) % CH + CH) % CH;
+    sx.beginPath();
+    sx.moveTo(px0 - wxDir * 32, py0 - wyDir * 14);
+    sx.lineTo(px0 + wxDir * 32, py0 + wyDir * 14);
+    sx.stroke();
+  }
+
+  // 2) 匂いパフ（3D投影）
+  if (W.scents && W.scents.length) {
+    for (const sc of W.scents) {
+      const p = proj(sc.x, sc.y, getElev(W, sc.x, sc.y) + 4);
+      if (!p || p.zz > 380) continue;
+      const rad = clamp(sc.r * p.s * 0.45, 5, 68);
+      const fade = clamp(1 - sc.age / sc.maxAge, 0, 1) * fa;
+      sx.fillStyle = sc.kind === 'blood'
+        ? `rgba(255, 55, 65, ${fade * 0.28})`
+        : `rgba(110, 215, 255, ${fade * 0.26})`;
+      sx.beginPath(); sx.arc(p.x, p.y, rad, 0, TAU); sx.fill();
+    }
+  }
+
+  // 3) 痕跡と進行方向矢印（3D投影）
+  const hasTracker = G.crew.some(c => !c.dead && c.role === 'tracker');
+  const trRange = hasTracker ? 420 : 280;
+  for (const tr of W.tracks) {
+    if (hyp(tr.x - P.e.x, tr.y - P.e.y) > trRange && !tr.special) continue;
+    const gEl = getElev(W, tr.x, tr.y) + 1.2;
+    const p = proj(tr.x, tr.y, gEl);
+    if (!p || p.zz > trRange) continue;
+    const col = tr.special ? '#ff4638' : tr.kind === 'blood' ? '#ff3a48' : tr.surveyed ? '#80f090' : '#ffe878';
+    sx.save();
+    sx.globalAlpha = fa * clamp(1 - p.zz / trRange, 0.25, 0.95);
+    sx.fillStyle = col; sx.strokeStyle = col; sx.lineWidth = 2;
+    sx.beginPath(); sx.arc(p.x, p.y, clamp(p.s * 1.4, 3, 9), 0, TAU); sx.fill();
+    if (typeof tr.dir === 'number') {
+      const p2 = proj(tr.x + Math.cos(tr.dir) * 14, tr.y + Math.sin(tr.dir) * 14, gEl);
+      if (p2) {
+        sx.beginPath(); sx.moveTo(p.x, p.y); sx.lineTo(p2.x, p2.y); sx.stroke();
+        sx.beginPath(); sx.arc(p2.x, p2.y, 2.5, 0, TAU); sx.fill();
+      }
+    }
+    sx.restore();
+  }
+
+  // 4) 音響リップル（画面内は3Dリング、画面外は方向インジケータ弧）
+  if (W.soundWaves && W.soundWaves.length) {
+    for (const sw of W.soundWaves) {
+      const al = clamp(sw.life / sw.maxLife, 0, 1) * fa * 0.88;
+      const col = (sw.kind === 'animal_loud' || sw.kind === 'shot')
+        ? `rgba(255, 110, 75, ${al})`
+        : `rgba(255, 224, 115, ${al})`;
+      const p = proj(sw.x, sw.y, getElev(W, sw.x, sw.y) + 6);
+      if (p && p.x > 10 && p.x < CW - 10) {
+        const rad = clamp(sw.r * p.s * 0.55, 8, 90);
+        sx.strokeStyle = col; sx.lineWidth = 2.2;
+        sx.beginPath(); sx.arc(p.x, p.y, rad, 0, TAU); sx.stroke();
+      } else {
+        // 視野外の音は方向リング弧で示す
+        const a = angDiff(Math.atan2(sw.y - P.e.y, sw.x - P.e.x), S.yaw) - Math.PI / 2;
+        const rHud = Math.min(CW, CH) * 0.36;
+        sx.strokeStyle = col; sx.lineWidth = 4;
+        sx.beginPath(); sx.arc(CW / 2, CH / 2, rHud, a - 0.18, a + 0.18); sx.stroke();
+      }
+    }
+  }
 }
 
 function fpProj(x, y, h) {
@@ -4964,11 +5255,12 @@ function drawFpGunAndSight(now) {
   sx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const w = curWeapon();
   const cx = CW / 2, cy = CH / 2;
+  const hasScope = !!(w.scope || (P.scopes && P.scopes[w.id]));
 
-  // スコープADS時（モーゼルM98等）の本格スコープ視界
-  if (P.ads && w.scope) {
-    const rad = Math.min(CW, CH) * 0.37;
-    sx.fillStyle = '#070605f2';
+  // スコープ装着時（モーゼルM98／光学スコープ搭載銃）の本格光学スコープ視界
+  if (P.ads && hasScope) {
+    const rad = Math.min(CW, CH) * 0.38;
+    sx.fillStyle = '#070605f4';
     sx.beginPath();
     sx.rect(0, 0, CW, CH);
     sx.arc(cx, cy, rad, 0, TAU, true);
@@ -4979,10 +5271,12 @@ function drawFpGunAndSight(now) {
     sx.moveTo(cx - rad, cy); sx.lineTo(cx + rad, cy);
     sx.moveTo(cx, cy - rad); sx.lineTo(cx, cy + rad);
     sx.stroke();
-    // 距離補正の縦目盛り（弾道ドロップ用）
+    // 距離補正の縦目盛り（重力ドロップ用）＆横風目盛り（ウィンドエイジ）
+    sx.fillStyle = '#111';
     for (let i = 1; i <= 3; i++) {
-      sx.fillStyle = '#111';
       sx.fillRect(cx - 8, cy + i * 24, 16, 2);
+      sx.fillRect(cx + i * 24, cy - 5, 2, 10);
+      sx.fillRect(cx - i * 24, cy - 5, 2, 10);
     }
     sx.strokeStyle = '#3b2e22'; sx.lineWidth = 5;
     sx.beginPath(); sx.arc(cx, cy, rad, 0, TAU); sx.stroke();
@@ -5171,13 +5465,19 @@ function playing() {
   return $('title').hidden && $('panel').hidden && $('ending').hidden && !tacticalMode;
 }
 
+let _lastToastMsg = '', _lastToastAt = 0;
 function toast(msg) {
   const t = $('toast');
   if (!t) return;
+  const now = performance.now();
+  if (msg === _lastToastMsg && now - _lastToastAt < 1800) return;
+  _lastToastMsg = msg;
+  _lastToastAt = now;
+  while (t.children.length >= 3) t.firstChild.remove();
   const d = document.createElement('div');
   d.textContent = msg;
   t.appendChild(d);
-  setTimeout(() => d.remove(), 4700);
+  setTimeout(() => d.remove(), 4200);
 }
 
 function ftxt(x, y, s, col = '#fff2c8') {
@@ -5277,14 +5577,16 @@ function newGame(name, autoCock) {
     ended: false
   };
   P = {
-    hp: 120, maxHp: 120, stamina: 100,
+    hp: 120, maxHp: 120, stamina: 100, exhausted: false, sprinting: false,
     weapons: ['lee'], wIdx: 0,
     gunSt: { lee: { mag: 10, needCock: false, bothMode: false } },
+    scopes: {},
     ammo: { lee: 40, mauser: 0, hh375: 0, rigby416: 0, db12: 0, coach12: 0, nitro470: 0 },
     medkits: 3, flares: 2,
     e: { x: 0, y: 0, face: 0, walk: 0, moving: false },
-    crouch: false, ads: false, holdBreath: false, inVehicle: false,
-    down: false, fireCd: 0, relT: 0, relMax: 1, cockT: 0, autoCockT: 0,
+    crouch: false, ads: false, aimReturnTop: false, holdBreath: false, inVehicle: false,
+    focus: false, focusAmt: 0,
+    down: false, fireCd: 0, dryCd: 0, relT: 0, relMax: 1, cockT: 0, autoCockT: 0,
     meleeCd: 0, dodgeT: 0, dodgeCd: 0, dodgeVx: 0, dodgeVy: 0, hitCd: 0, hitFlash: 0, breathCd: 0
   };
   enterTown();
@@ -5302,7 +5604,7 @@ function saveGame() {
       G: { ...G, crew: cleanCrew },
       P: {
         hp: P.hp, maxHp: P.maxHp, weapons: P.weapons, wIdx: P.wIdx,
-        gunSt: P.gunSt, ammo: P.ammo, medkits: P.medkits, flares: P.flares
+        gunSt: P.gunSt, scopes: P.scopes || {}, ammo: P.ammo, medkits: P.medkits, flares: P.flares
       }
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -5316,10 +5618,12 @@ function loadGame() {
     const d = JSON.parse(raw);
     G = d.G;
     P = {
-      ...d.P, stamina: 100,
+      ...d.P, stamina: 100, exhausted: false, sprinting: false,
+      scopes: (d.P && d.P.scopes) || {},
       e: { x: 0, y: 0, face: 0, walk: 0, moving: false },
-      crouch: false, ads: false, holdBreath: false, inVehicle: false,
-      down: false, fireCd: 0, relT: 0, relMax: 1, cockT: 0, autoCockT: 0,
+      crouch: false, ads: false, aimReturnTop: false, holdBreath: false, inVehicle: false,
+      focus: false, focusAmt: 0,
+      down: false, fireCd: 0, dryCd: 0, relT: 0, relMax: 1, cockT: 0, autoCockT: 0,
       meleeCd: 0, dodgeT: 0, dodgeCd: 0, dodgeVx: 0, dodgeVy: 0, hitCd: 0, hitFlash: 0, breathCd: 0
     };
     enterTown();
@@ -5476,12 +5780,14 @@ function openGunsmith() {
     const w = WEAPONS[id];
     const owned = P.weapons.includes(id);
     const ammo = P.ammo[id] || 0;
+    const hasScope = !!(w.scope || (P.scopes && P.scopes[id]));
+    const canAttachScope = owned && !hasScope && w.pel === 1;
     h += `<div class="li">
-      <div><b>${w.n}</b> <span class="tag">${w.cal}</span> <span class="tag">${w.type === 'bolt' ? 'ボルト' : '二連銃'}</span><br>
+      <div><b>${w.n}</b> <span class="tag">${w.cal}</span> <span class="tag">${w.type === 'bolt' ? 'ボルト' : '二連銃'}</span>${hasScope ? ' <span class="tag hunter">光学スコープ</span>' : ''}<br>
       <small>威力${w.dmg}${w.pel > 1 ? '×' + w.pel : ''} / 貫通${w.pen} / 装弾${w.mag} — ${w.desc}</small></div>
       <div class="row">
         ${owned
-          ? `<span class="tag hunter">所持済 (残弾${ammo})</span><button ${G.money < w.ammoCost ? 'disabled' : ''} onclick="buyAmmo('${id}')">${w.ammoPack}発 £${w.ammoCost}</button>`
+          ? `<span class="tag hunter">所持済 (残弾${ammo})</span><button ${G.money < w.ammoCost ? 'disabled' : ''} onclick="buyAmmo('${id}')">${w.ammoPack}発 £${w.ammoCost}</button>${canAttachScope ? `<button class="ok" ${G.money < 110 ? 'disabled' : ''} onclick="buyScope('${id}')">4xスコープ装着 £110</button>` : ''}`
           : `<button class="go" ${G.money < w.price || P.weapons.length >= 4 ? 'disabled' : ''} onclick="buyWeapon('${id}')">購入 £${w.price}</button>`}
       </div>
     </div>`;
@@ -5493,6 +5799,19 @@ function openGunsmith() {
   </div>`;
   openPanel(h);
 }
+
+window.buyScope = function (id) {
+  const w = WEAPONS[id];
+  if (!w || G.money < 110 || !P.weapons.includes(id)) return;
+  if (!P.scopes) P.scopes = {};
+  if (w.scope || P.scopes[id]) return;
+  G.money -= 110;
+  P.scopes[id] = true;
+  sfx('bolt');
+  toast(`${w.n}に4x光学スコープを装着した！（エイム時のズーム倍率大幅上昇）`);
+  saveGame();
+  openGunsmith();
+};
 
 window.buyWeapon = function (id) {
   const w = WEAPONS[id];
@@ -5867,6 +6186,7 @@ function doInteract() {
 function updatePlayer(dt) {
   if (!P || P.down) return;
   if (P.fireCd > 0) P.fireCd -= dt;
+  if (P.dryCd > 0) P.dryCd -= dt;
   if (P.meleeCd > 0) P.meleeCd -= dt;
   if (P.dodgeCd > 0) P.dodgeCd -= dt;
   if (P.hitCd > 0) P.hitCd -= dt;
@@ -5889,16 +6209,6 @@ function updatePlayer(dt) {
   FPR.cy = Math.max(0, FPR.cy - dt * 2.8);
   FPR.sw = Math.max(0, FPR.sw - dt * 3.0);
   FPR.ld += ((P.relT > 0 ? 1 : 0) - FPR.ld) * Math.min(1, dt * 8);
-
-  // 息止めスタミナ消費＆心音SE
-  P.holdBreath = !!IN.keys.Space && P.stamina > 8;
-  if (P.holdBreath) {
-    P.stamina = Math.max(0, P.stamina - 22 * dt);
-    P.breathCd -= dt;
-    if (P.breathCd <= 0) { P.breathCd = 0.85; sfx('heart'); }
-  } else {
-    P.stamina = Math.min(100, P.stamina + 16 * dt);
-  }
 
   // 移動入力
   let ix = (IN.keys.KeyD || IN.keys.ArrowRight ? 1 : 0) - (IN.keys.KeyA || IN.keys.ArrowLeft ? 1 : 0);
@@ -5937,16 +6247,61 @@ function updatePlayer(dt) {
 
   const ml = hyp(vx, vy);
   P.e.moving = ml > 0.05;
+  const wantSprint = !!(IN.keys.ShiftLeft || IN.keys.ShiftRight);
+  P.sprinting = wantSprint && P.e.moving && !P.crouch && !P.ads && !P.inVehicle && !P.exhausted;
+
+  // スタミナ消費（エイム・息止め・走り）＆姿勢別回復＆疲労（スタミナ切れ）システム
+  P.holdBreath = !!IN.keys.Space && !P.exhausted && P.stamina > 1;
+  if (P.ads) {
+    const drain = P.holdBreath ? 24 : 11.5;
+    P.stamina = Math.max(0, P.stamina - drain * dt);
+    if (P.holdBreath) {
+      P.breathCd -= dt;
+      if (P.breathCd <= 0) { P.breathCd = 0.85; sfx('heart'); }
+    }
+  } else if (P.sprinting) {
+    P.stamina = Math.max(0, P.stamina - 19 * dt);
+  } else if (P.holdBreath) {
+    P.stamina = Math.max(0, P.stamina - 18 * dt);
+    P.breathCd -= dt;
+    if (P.breathCd <= 0) { P.breathCd = 0.85; sfx('heart'); }
+  } else {
+    // しゃがみ静止 > 立ち静止 > しゃがみ歩き > 通常歩きの順で回復（スタミナ切れ時は赤ゲージでゆっくり回復）
+    let rec = P.e.moving ? (P.crouch ? 11.0 : 4.5) : (P.crouch ? 24.0 : 18.0);
+    if (P.exhausted) rec *= 0.42;
+    P.stamina = Math.min(100, P.stamina + rec * dt);
+  }
+
+  if (P.stamina <= 0 && !P.exhausted) {
+    P.stamina = 0;
+    P.exhausted = true;
+    P.holdBreath = false;
+    P.sprinting = false;
+    toast('スタミナ切れ！手が激しく震え、走れなくなった…');
+  } else if (P.exhausted && P.stamina >= 32) {
+    P.exhausted = false;
+  }
+
   if (ml > 0.05) {
     vx /= ml; vy /= ml;
     const slope = getSlope(W, P.e.x, P.e.y);
     const slopeMult = clamp(1 - slope * 0.25, 0.65, 1.0);
-    const baseSpd = P.inVehicle ? (VEHICLES[G.vehicle].speed || 100) : (P.crouch ? 42 : P.ads ? 46 : 78);
+    const baseSpd = P.inVehicle
+      ? (VEHICLES[G.vehicle].speed || 100)
+      : P.sprinting
+        ? 112
+        : P.crouch
+          ? 42
+          : P.ads
+            ? 40
+            : P.exhausted
+              ? 56
+              : 76;
     const spd = baseSpd * slopeMult;
     const nx = P.e.x + vx * spd * dt, ny = P.e.y + vy * spd * dt;
     if (!isSolid(W, nx, P.e.y)) P.e.x = nx;
     if (!isSolid(W, P.e.x, ny)) P.e.y = ny;
-    P.e.walk += dt * (P.crouch ? 1.4 : 2.5);
+    P.e.walk += dt * (P.sprinting ? 3.5 : P.crouch ? 1.4 : 2.5);
     if (P.inVehicle && W.vehicleObj) {
       W.vehicleObj.x = P.e.x; W.vehicleObj.y = P.e.y;
       W.vehicleObj.face = Math.atan2(vy, vx);
@@ -5974,7 +6329,7 @@ function updateHUD() {
     tb.textContent = TUTORIAL_STEPS[G.tutStep];
   } else tb.hidden = true;
 
-  // 風向計＆横風＆標高
+  // 風向計＆横風＆標高＆感覚集中状態
   if (W.mode === 'safari') {
     const relAng = FPV ? (W.windAng - FPY) : (W.windAng + (typeof camA !== 'undefined' ? camA : 0));
     $('windArrow').style.transform = `rotate(${Math.round(relAng * 180 / Math.PI + 90)}deg)`;
@@ -5982,7 +6337,7 @@ function updateHUD() {
     const aimA = FPV ? FPY : P.e.face;
     const cw = typeof getCrosswind === 'function' ? getCrosswind(aimA) : { cross: 0, speedMs: 2 };
     const cwDir = Math.abs(cw.cross) < 0.4 ? '無風' : (cw.cross > 0 ? `右横風${cw.cross.toFixed(1)}` : `左横風${Math.abs(cw.cross).toFixed(1)}`);
-    $('windText').textContent = `風 ${cw.speedMs.toFixed(1)}m/s (${cwDir}) ｜ 標高 ${elev}m [Y:灰]`;
+    $('windText').textContent = `${P.focus ? '【感覚集中】 ' : ''}風 ${cw.speedMs.toFixed(1)}m/s (${cwDir}) ｜ 標高 ${elev}m [Y:集中]`;
   }
 
   // ボスバー（インムライオン）
@@ -5995,17 +6350,32 @@ function updateHUD() {
     $('bossbar').hidden = true;
   }
 
-  // HP・スタミナ・銃器ステータス
+  // HP・スタミナ（スタミナ切れ時は赤ゲージ化）・銃器ステータス
   $('hpfill').style.width = `${clamp(P.hp / P.maxHp * 100, 0, 100)}%`;
   $('hptxt').textContent = `HP ${Math.round(P.hp)}/${P.maxHp}${P.inVehicle && W.vehicleObj ? ` ｜ 車両HP ${Math.round(W.vehicleObj.hp)}` : ''}`;
-  $('stfill').style.width = `${clamp(P.stamina, 0, 100)}%`;
+  const stEl = $('stfill');
+  stEl.style.width = `${clamp(P.stamina, 0, 100)}%`;
+  stEl.classList.toggle('exhausted', !!P.exhausted);
+
+  const bf = $('bFocus');
+  if (bf) bf.classList.toggle('on', !!P.focus);
+  const ba = $('bAim');
+  if (ba) ba.classList.toggle('on', !!P.ads);
 
   const w = curWeapon(), st = curGunState();
+  const hasScope = !!(w.scope || (P.scopes && P.scopes[w.id]));
   const modeStr = w.type === 'bolt'
     ? (st.needCock ? '【要コック:C】' : P.cockT > 0 ? 'ボルト操作中…' : '装填完了')
     : (st.bothMode ? '【二連同時:B】' : '【単発:B】');
-  const stanceStr = `${P.crouch ? 'しゃがみ ' : ''}${P.ads ? 'ADS ' : ''}${P.holdBreath ? '息止め' : ''}`;
-  $('gunHud').textContent = `[${P.wIdx + 1}] ${w.n} (${st.mag}/${w.mag} 予備${P.ammo[w.id] || 0}) ${P.relT > 0 ? '装填中…' : modeStr}`;
+  const stanceStr = [
+    P.focus ? '感覚集中' : '',
+    P.ads ? (hasScope ? 'スコープ狙撃' : 'エイム') : '',
+    P.crouch ? 'しゃがみ' : '',
+    P.sprinting ? '全力疾走' : '',
+    P.holdBreath ? '息止め' : '',
+    P.exhausted ? '【スタミナ切れ】' : ''
+  ].filter(Boolean).join(' ');
+  $('gunHud').textContent = `[${P.wIdx + 1}] ${w.n}${hasScope && !w.scope ? '(4x)' : ''} (${st.mag}/${w.mag} 予備${P.ammo[w.id] || 0}) ${P.relT > 0 ? '装填中…' : modeStr}`;
   $('packHud').textContent = `積荷 ${currentCargoWeight()}/${cargoMaxLimit()} ｜ 調査 ${G.surveyBag.length}件 ｜ 救急(H):${P.medkits} 照明弾(G):${P.flares} ${stanceStr ? '｜ ' + stanceStr : ''}`;
 
   // インタラクトプロンプト
@@ -6025,10 +6395,13 @@ addEventListener('keydown', e => {
     }
     return;
   }
+  const wasDown = !!IN.keys[e.code];
   IN.keys[e.code] = true;
   if (e.code === 'Escape') {
     if (!$('panel').hidden) closePanel();
     else if (tacticalMode) toggleTactical(false);
+    else if (P && P.ads) setAimMode(false);
+    else if (P && P.focus) toggleFocus(false);
     return;
   }
   if (!G || !$('title').hidden || !$('ending').hidden) return;
@@ -6041,7 +6414,7 @@ addEventListener('keydown', e => {
   if (!playing()) return;
 
   if (e.code === 'KeyP') fpToggle();
-  else if (e.code === 'KeyY') { if (typeof checkWindAsh === 'function') checkWindAsh(); }
+  else if (e.code === 'KeyY' && !wasDown) { if (typeof toggleFocus === 'function') toggleFocus(); }
   else if (e.code === 'KeyC') cockBolt();
   else if (e.code === 'KeyB') toggleFireMode();
   else if (e.code === 'KeyR') startReload();
@@ -6050,12 +6423,13 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyG') throwFlare();
   else if (e.code === 'KeyQ') rallyOrTaunt();
   else if (e.code === 'KeyV') doMelee();
-  else if (e.code === 'KeyF') P.ads = !P.ads;
-  else if (e.code === 'ControlLeft' || e.code === 'ControlRight') P.crouch = !P.crouch;
-  else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+  else if (e.code === 'KeyF' && !wasDown) setAimMode();
+  else if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !wasDown) P.crouch = !P.crouch;
+  else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !wasDown) {
+    // Shift短押しで回避、長押し移動でダッシュ（スタミナ消費）
     const mx = (IN.keys.KeyD ? 1 : 0) - (IN.keys.KeyA ? 1 : 0);
     const my = (IN.keys.KeyS ? 1 : 0) - (IN.keys.KeyW ? 1 : 0);
-    doDodge(mx, my);
+    if (!P.e.moving && !P.exhausted) doDodge(mx, my);
   }
   else if (e.code === 'KeyI' || e.code === 'KeyM' || e.code === 'Tab') { e.preventDefault(); openNotebook(); }
   else if (e.code === 'Digit1') switchWeapon(0);
@@ -6092,16 +6466,19 @@ cv.addEventListener('pointerdown', e => {
     }
     return;
   }
+  if (e.button === 2) {
+    // 右クリック長押しで強制FPVエイムモードへ
+    setAimMode(true);
+    return;
+  }
   if (FPV) {
     if (document.pointerLockElement !== cv) {
       try { cv.requestPointerLock(); } catch (_) {}
       return;
     }
     if (e.button === 0) IN.mouse.down = true;
-    if (e.button === 2) P.ads = true;
   } else {
     if (e.button === 0) IN.mouse.down = true;
-    if (e.button === 2) doMelee();
   }
 });
 
@@ -6110,8 +6487,9 @@ addEventListener('pointermove', e => {
     if (IN.ms.on && e.pointerId === IN.ms.id) { IN.ms.x = e.clientX; IN.ms.y = e.clientY; }
     if (IN.as.on && e.pointerId === IN.as.id) {
       if (FPV) {
-        FPY += (e.clientX - IN.as.x) * 0.009;
-        FPPITCH = clamp(FPPITCH - (e.clientY - IN.as.y) * 0.005, -0.35, 0.35);
+        const sens = P.ads ? 0.0055 : 0.009;
+        FPY += (e.clientX - IN.as.x) * sens;
+        FPPITCH = clamp(FPPITCH - (e.clientY - IN.as.y) * (sens * 0.58), -0.35, 0.35);
       } else {
         IN.mouse.x = e.clientX; IN.mouse.y = e.clientY;
       }
@@ -6134,7 +6512,7 @@ addEventListener('pointerup', e => {
     return;
   }
   if (e.button === 0) IN.mouse.down = false;
-  if (e.button === 2 && FPV) P.ads = false;
+  if (e.button === 2) setAimMode(false);
 });
 
 // UIボタン接続
@@ -6154,7 +6532,8 @@ $('bRel').onclick = () => startReload();
 $('bHeal').onclick = () => useMedkit();
 $('bCock').onclick = () => cockBolt();
 $('bCrouch').onclick = () => { if (P) P.crouch = !P.crouch; };
-if ($('bAsh')) $('bAsh').onclick = () => { if (typeof checkWindAsh === 'function') checkWindAsh(); };
+if ($('bFocus')) $('bFocus').onclick = () => { if (typeof toggleFocus === 'function') toggleFocus(); };
+if ($('bAim')) $('bAim').onclick = () => { if (typeof setAimMode === 'function') setAimMode(); };
 if ($('kcOverlay')) $('kcOverlay').onclick = () => { if (typeof skipKillCam === 'function') skipKillCam(); };
 $('bOrd').onclick = () => toggleTactical();
 $('bDodge').onclick = () => doDodge(0, 0);
